@@ -2,6 +2,14 @@
 
 Официальный сайт для игрового клана **EPSILON** (игра: Minecraft, сервер: MagicWorld), созданный на основе технического задания `EPSILON_Техническое_задание.txt`.
 
+## Публичный адрес
+
+- Сайт: **https://eurolux04.github.io/epsilon/**
+- Панель управления: **https://eurolux04.github.io/epsilon/admin.html**
+- Репозиторий: **https://github.com/EuRoLux04/epsilon**
+
+Обновление сайта: `git push` в ветку `main` — GitHub Pages пересобирает автоматически.
+
 ## Возможности (текущая стадия)
 
 - Одностраничный фронтенд с секциями:
