@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EPSILON — панель управления</title>
+  <meta name="description" content="Закрытая панель управления кланом EPSILON: данные клана, уровень и опыт, состав, права участников, новости и заявки.">
+  <meta name="theme-color" content="#0A1430">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9B%8F%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+  <div class="space" aria-hidden="true">
+    <div class="stars stars-1"></div>
+    <div class="stars stars-2"></div>
+    <div class="nebula"></div>
+  </div>
+
+  <header class="site-header" id="top">
+    <a class="brand" href="index.html">
+      <span class="brand__mark">E</span>
+      <span class="brand__text">EPSILON</span>
+    </a>
+    <nav class="site-nav" aria-label="Навигация панели">
+      <a href="index.html">На сайт</a>
+      <a href="admin.html" class="nav-admin">Панель управления</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn btn--ghost btn--small" href="https://discord.gg/CZKrxnHGH" target="_blank" rel="noopener">Discord</a>
+      <a class="btn btn--primary btn--small" href="index.html">На главную</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="section admin-page" id="admin">
+      <div class="container">
+        <span class="eyebrow">Закрытая панель</span>
+        <h2>Панель управления EPSILON</h2>
+        <p class="lead">Доступ только для главы, заместителя и модератора. Здесь меняются данные клана, уровень и опыт, состав и права участников.</p>
+
+        <div class="card admin-card" id="admin-gate-card">
+          <h3>Вход в панель</h3>
+          <p class="admin-card__hint">Выберите свою роль и введите пароль доступа. Роль «Участник» доступа к панели не имеет.</p>
+          <form class="admin-form" id="admin-auth-form">
+            <label class="admin-field"><span>Пароль доступа</span><input id="admin-password" type="password" placeholder="••••••" required /></label>
+            <label class="admin-field"><span>Роль</span>
+              <select id="admin-role">
+                <option value="head">Глава</option>
+                <option value="deputy">Заместитель</option>
+                <option value="moderator">Модератор</option>
+              </select>
+            </label>
+            <button class="btn btn--primary btn--small" type="submit">Войти в панель</button>
+          </form>
+          <div class="admin-actions">
+            <button class="btn btn--ghost btn--small" id="admin-logout" type="button" hidden>Выйти из панели</button>
+            <a class="btn btn--ghost btn--small" href="index.html">Вернуться на сайт</a>
+          </div>
+          <p class="admin-card__hint" id="admin-auth-state">Статус: без авторизации · доступ есть только у главы, заместителя и модератора</p>
+          <div class="admin-list" id="admin-journal"></div>
+        </div>
+
+        <div class="admin-grid" id="epsilon-admin">
+          <div class="card admin-card" id="admin-rights-card" hidden>
+            <h3>Выдача прав</h3>
+            <p class="admin-card__hint">Глава может выдать любую роль, заместитель — любую кроме главы, модератор — только модератора или участника.</p>
+            <div class="admin-list" id="admin-rights-list"></div>
+          </div>
+
+          <div class="card admin-card" id="admin-clan-card" hidden>
+            <h3>Информация клана</h3>
+            <form class="admin-form" id="admin-clan-form">
+              <label class="admin-field"><span>Девиз</span><input id="clan-motto" type="text" /></label>
+              <label class="admin-field"><span>Цель</span><textarea id="clan-goal" rows="3"></textarea></label>
+              <label class="admin-field"><span>Глава</span><input id="clan-founder" type="text" /></label>
+              <button class="btn btn--primary btn--small" type="submit">Сохранить</button>
+            </form>
+          </div>
+
+          <div class="card admin-card" id="admin-stats-card" hidden>
+            <h3>Статистика, уровень и опыт</h3>
+            <form class="admin-form" id="admin-stats-form">
+              <div class="form-grid">
+                <label class="admin-field"><span>Уровень клана</span><input id="admin-stat-level" type="number" min="1" /></label>
+                <label class="admin-field"><span>Опыт клана</span><input id="admin-stat-exp" type="number" min="0" /></label>
+                <label class="admin-field"><span>Опыт до следующего</span><input id="admin-stat-exp-next" type="number" min="0" /></label>
+                <label class="admin-field"><span>Позиция в рейтинге</span><input id="admin-stat-ranking" type="number" min="0" /></label>
+                <label class="admin-field"><span>Участников</span><input id="admin-stat-members" type="number" min="0" /></label>
+                <label class="admin-field"><span>Активных игроков</span><input id="admin-stat-active" type="number" min="0" /></label>
+              </div>
+              <button class="btn btn--primary btn--small" type="submit">Сохранить статистику</button>
+            </form>
+          </div>
+
+          <div class="card admin-card" id="admin-members-card" hidden>
+            <h3>Участники</h3>
+            <form class="admin-form" id="admin-member-form">
+              <div class="form-grid">
+                <label class="admin-field"><span>Ник</span><input id="member-nick" type="text" placeholder="Ник" /></label>
+                <label class="admin-field"><span>Ранг</span>
+                  <select id="member-rank">
+                    <option value="head">Глава</option>
+                    <option value="deputy">Заместитель</option>
+                    <option value="moderator">Модератор</option>
+                    <option value="member" selected>Участник</option>
+                  </select>
+                </label>
+              </div>
+              <label class="admin-field"><span>Достижения</span><input id="member-achievements" type="text" placeholder="Достижение, достижение" /></label>
+              <button class="btn btn--primary btn--small" type="submit">Добавить / сохранить</button>
+              <div class="admin-list-head"><span>Состав</span><small>добавление, изменение, удаление</small></div>
+              <div class="admin-list" id="epsilon-admin-members"></div>
+            </form>
+          </div>
+
+          <div class="card admin-card" id="admin-competitions-card" hidden>
+            <h3>Соревнования</h3>
+            <form class="admin-form" id="admin-competition-form">
+              <input id="comp-editing-id" type="hidden" value="" />
+              <div class="form-grid">
+                <label class="admin-field"><span>Место</span><input id="comp-place" type="number" min="1" /></label>
+                <label class="admin-field"><span>Призовые</span><input id="comp-prize" type="text" placeholder="5 000 000 монет" /></label>
+              </div>
+              <label class="admin-field"><span>Статус</span>
+                <select id="comp-status">
+                  <option value="current">Текущий</option>
+                  <option value="pending">Запланирован</option>
+                  <option value="done">Завершён</option>
+                </select>
+              </label>
+              <label class="admin-field"><span>Результат</span><textarea id="comp-result" rows="2"></textarea></label>
+              <button class="btn btn--primary btn--small" type="submit">Добавить / сохранить</button>
+              <div class="admin-list-head"><span>Турниры</span><small>результаты и призовые</small></div>
+              <div class="admin-list" id="epsilon-admin-competitions"></div>
+            </form>
+          </div>
+
+          <div class="card admin-card" id="admin-news-card" hidden>
+            <h3>Новости</h3>
+            <form class="admin-form" id="admin-news-form">
+              <div class="form-grid">
+                <label class="admin-field"><span>Заголовок</span><input id="news-title" type="text" placeholder="Заголовок" /></label>
+                <label class="admin-field"><span>Тип</span>
+                  <select id="news-type">
+                    <option value="announcement">Объявление</option>
+                    <option value="recruitment">Набор</option>
+                    <option value="result">Результат</option>
+                    <option value="roster">Состав</option>
+                    <option value="event">Событие</option>
+                  </select>
+                </label>
+              </div>
+              <label class="admin-field"><span>Дата</span><input id="news-date" type="date" /></label>
+              <label class="admin-field"><span>Текст</span><textarea id="news-text" rows="3"></textarea></label>
+              <button class="btn btn--primary btn--small" type="submit">Добавить новость</button>
+              <div class="admin-list-head"><span>Новости</span><small>объявления клана</small></div>
+              <div class="admin-list" id="epsilon-admin-news"></div>
+            </form>
+          </div>
+
+          <div class="card admin-card" id="admin-applications-card" hidden>
+            <h3>Заявки на вступление</h3>
+            <div class="admin-list" id="epsilon-admin-applications"></div>
+          </div>
+
+          <div class="card admin-card" id="admin-achievements-card" hidden>
+            <h3>Достижения</h3>
+            <form class="admin-form" id="admin-achievement-form">
+              <div class="form-grid">
+                <label class="admin-field"><span>Название</span><input id="ach-name" type="text" placeholder="Название" /></label>
+                <label class="admin-field"><span>Описание</span><input id="ach-desc" type="text" placeholder="Описание" /></label>
+              </div>
+              <button class="btn btn--primary btn--small" type="submit">Добавить достижение</button>
+              <div class="admin-list-head"><span>Достижения</span><small>клубные и личные</small></div>
+              <div class="admin-list" id="epsilon-admin-achievements"></div>
+            </form>
+          </div>
+
+          <div class="card admin-card" id="admin-history-card" hidden>
+            <h3>История изменений</h3>
+            <form class="admin-form" id="admin-history-form">
+              <div class="form-grid">
+                <label class="admin-field"><span>Уровень</span><input id="hist-level" type="number" min="0" /></label>
+                <label class="admin-field"><span>Опыт</span><input id="hist-exp" type="number" min="0" /></label>
+              </div>
+              <label class="admin-field"><span>Примечание</span><input id="hist-note" type="text" placeholder="Например, смена состава" /></label>
+              <button class="btn btn--primary btn--small" type="submit">Добавить запись</button>
+              <div class="admin-list-head"><span>История</span><small>изменения уровня и опыта</small></div>
+              <div class="admin-list" id="admin-history"></div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>EPSILON © 2026</span>
+    <span>Закрытая панель управления · MagicWorld</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js?v=3"></script>
+</body>
+</html>
