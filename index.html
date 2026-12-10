@@ -5,12 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>EPSILON — клан MagicWorld</title>
   <meta name="description" content="Официальный сайт игрового клана EPSILON — MagicWorld. Набор, статистика, система опыта, соревнования, вступление и управление кланом.">
-  <meta name="theme-color" content="#0A1430">
+  <meta name="theme-color" content="#18192E">
   <meta property="og:title" content="EPSILON — клан MagicWorld">
   <meta property="og:description" content="Официальный сайт игрового клана EPSILON — MagicWorld. Набор, статистика, опыт, соревнования, вступление.">
   <meta property="og:type" content="website">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9B%8F%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <script src="supabase-config.js?v=1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
   <div class="space" aria-hidden="true">
@@ -20,30 +22,28 @@
   </div>
 
   <header class="site-header" id="top">
-    <a class="brand" href="#top" data-scroll="top">
+    <a class="brand" href="index.html">
       <span class="brand__mark">E</span>
       <span class="brand__text">EPSILON</span>
     </a>
     <nav class="site-nav" aria-label="Основная навигация">
-      <a href="#community" data-scroll="community">Сообщество</a>
-      <a href="#clan" data-scroll="clan">Клан</a>
-      <a href="#stats" data-scroll="stats">Статистика</a>
-      <a href="#experience" data-scroll="experience">Опыт</a>
-      <a href="#competitions" data-scroll="competitions">Соревнования</a>
-      <a href="#join" data-scroll="join">Вступление</a>
-      <a href="#news" data-scroll="news">Новости</a>
-      <a href="#extras" data-scroll="extras">Дополнения</a>
+      <a href="index.html" class="is-active" aria-current="page">Главная</a>
+      <a href="index.html#clan">Клан</a>
+      <a href="stats.html">Статистика</a>
+      <a href="competitions.html">Соревнования</a>
+      <a href="join.html">Вступление</a>
+      <a href="news.html">Новости</a>
+      <a href="extras.html">Дополнения</a>
       <a href="admin.html" class="nav-admin">Панель управления</a>
     </nav>
     <div class="header-actions">
-      <a class="btn btn--primary btn--small" href="https://discord.gg/CZKrxnHGH" target="_blank" rel="noopener">Discord</a>
-      <a class="btn btn--ghost btn--small" href="#join" data-scroll="join">Вступить</a>
+      <a class="btn btn--primary btn--small" href="join.html">Подать заявку</a>
     </div>
   </header>
 
   <main>
     <!-- ============ HERO ============ -->
-    <section class="hero" id="top">
+    <section class="hero" id="hero">
       <div class="hero__inner container">
         <div class="hero__copy">
           <span class="badge">MINECRAFT · МАГИЧЕСКИЙ МИР</span>
@@ -51,15 +51,15 @@
           <p class="hero__motto">ОДИН КЛАН. ОДНА ЦЕЛА. ОДНО ИМЯ.</p>
           <p class="lead">Официальный сайт игрового клана EPSILON — сообщество, стремящееся стать сильнейшим в MagicWorld и вернуть первое место в рейтинге.</p>
           <div class="hero__cta">
-            <a class="btn btn--primary" href="https://discord.gg/CZKrxnHGH" target="_blank" rel="noopener">Discord</a>
-            <a class="btn btn--ghost" href="#join" data-scroll="join">Вступить в клан</a>
+            <a class="btn btn--primary" href="join.html">Подать заявку</a>
+            <a class="btn btn--ghost" href="#clan" data-scroll="clan">Состав клана</a>
             <a class="btn btn--ghost" href="#community" data-scroll="community">О сообществе</a>
           </div>
           <div class="hero__stats">
-            <div class="hero-stat"><b data-counter="3">3</b><span>позиция</span></div>
-            <div class="hero-stat"><b data-counter="12">12</b><span>уровень</span></div>
-            <div class="hero-stat"><b data-counter="1843200">1843200</b><span>XP</span></div>
-            <div class="hero-stat"><b data-counter="9">9</b><span>участников</span></div>
+            <div class="hero-stat"><b id="hero-position" data-counter="3">3</b><span>позиция</span></div>
+            <div class="hero-stat"><b id="hero-level" data-counter="12">12</b><span>уровень</span></div>
+            <div class="hero-stat"><b id="hero-exp" data-counter="1843200">1843200</b><span>XP</span></div>
+            <div class="hero-stat"><b id="hero-members" data-counter="9">9</b><span>участников</span></div>
           </div>
           <div class="hero__news">
             <span class="hero__news-label">ПОСЛЕДНИЕ СОБЫТИЯ</span>
@@ -99,7 +99,7 @@
             <span class="feature__num">03</span>
             <div class="feature__icon">◎</div>
             <h3>Доступ</h3>
-            <p>Discord обязателен для всех участников клана.</p>
+            <p>Discord обязателен. Ссылка на сервер открывается после отправки заявки на вступление.</p>
           </article>
         </div>
         <div class="info-grid">
@@ -108,7 +108,7 @@
           <div class="info-item"><span>Сервер</span><b>MagicWorld</b></div>
           <div class="info-item"><span>Глава</span><b id="info-founder">EuRoLux_</b></div>
           <div class="info-item"><span>Текущая позиция</span><b id="info-position">Топ-3</b></div>
-          <div class="info-item"><span>Доступ</span><b>Discord</b></div>
+          <div class="info-item"><span>Доступ</span><b>Заявка + Discord</b></div>
           <div class="info-item"><span>Девиз</span><b>ОДИН КЛАН. ОДНА ЦЕЛА. ОДНО ИМЯ.</b></div>
           <div class="info-item"><span>Цель</span><b>Стать сильнейшим кланом MagicWorld</b></div>
         </div>
@@ -120,7 +120,7 @@
       <div class="container">
         <span class="eyebrow">Клан</span>
         <h2>Состав и иерархия EPSILON</h2>
-        <p class="lead">Управление составом, должностями и рангами через закрытую административную панель. Фильтруйте участников по позициям.</p>
+        <p class="lead">Состав, должности и ранги клана. Фильтруйте участников по позициям.</p>
         <div class="admin-toolbar" id="clan-filters" role="group" aria-label="Фильтр участников по позициям">
           <button class="btn btn--ghost btn--small" type="button" data-filter="all">Все</button>
           <button class="btn btn--ghost btn--small" type="button" data-filter="head">Глава</button>
@@ -148,243 +148,35 @@
       </div>
     </section>
 
-    <!-- ============ STATS ============ -->
-    <section class="section" id="stats">
+    <!-- ============ QUICK LINKS ============ -->
+    <section class="section" id="sections">
       <div class="container">
-        <span class="eyebrow">Статистика</span>
-        <h2>Динамика клана</h2>
-        <p class="lead">Уровень, опыт, позиция в рейтинге, состав и активность игроков.</p>
-        <div class="grid grid--4">
-          <article class="card stat reveal">
-            <span class="stat__label">Уровень клана</span>
-            <b class="stat__value" id="stat-level" data-counter="12">12</b>
-            <span class="stat__hint">текущий уровень</span>
-          </article>
-          <article class="card stat reveal">
-            <span class="stat__label">Общий опыт</span>
-            <b class="stat__value" id="stat-exp" data-counter="1843200">1843200</b>
-            <span class="stat__hint">XP клана</span>
-          </article>
-          <article class="card stat reveal">
-            <span class="stat__label">Опыт до следующего уровня</span>
-            <b class="stat__value" id="stat-exp-next" data-counter="420000">420000</b>
-            <span class="stat__hint">XP</span>
-          </article>
-          <article class="card stat reveal">
-            <span class="stat__label">Позиция в рейтинге</span>
-            <b class="stat__value" id="stat-position" data-counter="3">3</b>
-            <span class="stat__hint">MagicWorld</span>
-          </article>
+        <span class="eyebrow">Разделы</span>
+        <h2>Всё о клане на отдельных страницах</h2>
+        <p class="lead">Статистика, соревнования, вступление, новости и дополнения — каждая тема на своей вкладке.</p>
+        <div class="quick-links">
+          <a class="quick-link" href="stats.html"><em>01</em><b>Статистика</b><span>Уровень, опыт и позиция клана в рейтинге.</span></a>
+          <a class="quick-link" href="competitions.html"><em>02</em><b>Соревнования</b><span>Турниры, призовые и результаты.</span></a>
+          <a class="quick-link" href="join.html"><em>03</em><b>Вступление</b><span>Обязательная заявка и доступ к Discord.</span></a>
+          <a class="quick-link" href="news.html"><em>04</em><b>Новости</b><span>Объявления, набор и события клана.</span></a>
+          <a class="quick-link" href="extras.html"><em>05</em><b>Дополнения</b><span>Достижения, история, дипломатия.</span></a>
         </div>
-        <div class="grid grid--2">
-          <article class="card feature reveal" id="xp-card">
-            <span class="feature__num">04</span>
-            <div class="feature__icon">◈</div>
-            <h3>Система опыта</h3>
-            <ul class="xp-list">
-              <li><span>Убийство игрока</span><b>3–7 XP</b></li>
-              <li><span>Разрушенные блоки</span><b>1 000 блоков = 1 XP</b></li>
-              <li><span>Убитые мобы</span><b>1 000 мобов = 1 XP</b></li>
-            </ul>
-            <p>Весь полученный опыт поступает в общий опыт клана.</p>
-          </article>
-          <article class="card feature reveal" id="history-card">
-            <span class="feature__num">05</span>
-            <div class="feature__icon">◎</div>
-            <h3>История и динамика</h3>
-            <div class="progress-track"><div class="progress-fill" id="stat-progress-fill"></div></div>
-            <span class="stat__hint" id="stat-progress-label">0%</span>
-            <div class="admin-list" id="clan-history"></div>
-          </article>
-        </div>
-        <div class="info-grid">
-          <div class="info-item"><span>Участников</span><b id="stat-members">9</b></div>
-          <div class="info-item"><span>Активных игроков</span><b id="stat-active">6</b></div>
-          <div class="info-item"><span>Всего XP клана</span><b id="stat-exp-total">1843200</b></div>
-          <div class="info-item"><span>Опыт до уровня</span><b id="stat-exp-next-total">420000</b></div>
-        </div>
-        <article class="card feature reveal magicworld" id="magicworld-card">
-          <span class="feature__num">06</span>
-          <div class="feature__icon">✦</div>
-          <h3>MagicWorld</h3>
-          <p>Сервер MagicWorld — игровая платформа клана EPSILON.</p>
-          <div class="info-grid info-grid--2">
-            <div class="info-item"><span>Сервер</span><b>MagicWorld</b></div>
-            <div class="info-item"><span>Статус</span><b>Играет</b></div>
-            <div class="info-item"><span>Игроков онлайн</span><b>обновляется вручную</b></div>
-            <div class="info-item"><span>Источник</span><b>официальный API / ручная настройка</b></div>
+      </div>
+    </section>
+
+    <!-- ============ CTA ============ -->
+    <section class="section" id="apply-cta">
+      <div class="container">
+        <article class="card feature reveal" style="min-height: auto; align-items: center; text-align: center; justify-items: center; padding: clamp(28px, 5vw, 56px);">
+          <span class="badge">НАБОР ОТКРЫТ</span>
+          <h2 style="margin-top: 12px;">Готов стать частью EPSILON?</h2>
+          <p class="lead" style="margin-inline: auto;">Заполни обязательную заявку. После отправки откроется доступ к Discord-серверу клана.</p>
+          <div class="hero__cta" style="justify-content: center; margin-top: 20px;">
+            <a class="btn btn--primary" href="join.html">Заполнить заявку</a>
           </div>
-          <p class="admin-card__hint" id="magicworld-note">Данные о сервере и онлайне MagicWorld собираются через официальный API при интеграции; в демо-режиме заполняются вручную и не фейкуются.</p>
         </article>
       </div>
     </section>
-
-    <!-- ============ EXPERIENCE ============ -->
-    <section class="section" id="experience">
-      <div class="container">
-        <span class="eyebrow">Опыт</span>
-        <h2>Система опыта EPSILON</h2>
-        <p class="lead">Как клан зарабатывает опыт и что нужно для следующего уровня.</p>
-        <div class="grid grid--2">
-          <article class="card feature reveal" id="xp-rules-card">
-            <span class="feature__num">04</span>
-            <div class="feature__icon">◈</div>
-            <h3>Получение опыта</h3>
-            <ul class="xp-list">
-              <li><span>Убийство игрока</span><b>3–7 XP</b></li>
-              <li><span>Разрушенные блоки</span><b>1 000 блоков = 1 XP</b></li>
-              <li><span>Убитые мобы</span><b>1 000 мобов = 1 XP</b></li>
-            </ul>
-            <p>Весь полученный опыт участников поступает в общий опыт клана.</p>
-          </article>
-          <article class="card feature reveal" id="xp-total-card">
-            <span class="feature__num">05</span>
-            <div class="feature__icon">◎</div>
-            <h3>Общий опыт клана</h3>
-            <p>Текущий уровень клана: <b id="xp-level">12</b></p>
-            <p>Всего накоплено: <b id="xp-total">1843200</b> XP</p>
-            <p>До следующего уровня: <b id="xp-exp-next">420000</b> XP</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ COMPETITIONS ============ -->
-    <section class="section" id="competitions">
-      <div class="container">
-        <span class="eyebrow">Соревнования</span>
-        <h2>Внутренние соревнования EPSILON</h2>
-        <p class="lead">Призовые и результаты внутренних соревнований клана.</p>
-        <div class="grid grid--3" id="prizes-grid">
-          <article class="card prize reveal">
-            <span class="prize__place">1</span>
-            <h3>1 место</h3>
-            <p class="prize__value">5 000 000 монет</p>
-            <p class="prize__text">Текущий лидер клана.</p>
-          </article>
-          <article class="card prize reveal">
-            <span class="prize__place">2</span>
-            <h3>2 место</h3>
-            <p class="prize__value">3 000 000 монет</p>
-            <p class="prize__text">Следующая цель.</p>
-          </article>
-          <article class="card prize reveal">
-            <span class="prize__place">3</span>
-            <h3>3 место</h3>
-            <p class="prize__value">1 000 000 монет</p>
-            <p class="prize__text">Текущая позиция EPSILON.</p>
-          </article>
-        </div>
-        <div class="card admin-card">
-          <h3>Результаты турниров</h3>
-          <div class="admin-list" id="competitions-list"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ JOIN ============ -->
-    <section class="section" id="join">
-      <div class="container">
-        <span class="eyebrow">Вступление</span>
-        <h2>Как вступить в EPSILON</h2>
-        <p class="lead">Преимущества, требования и процесс вступления в клан.</p>
-        <div class="grid grid--2">
-          <article class="card feature reveal">
-            <span class="feature__num">01</span>
-            <div class="feature__icon">✦</div>
-            <h3>Преимущества</h3>
-            <ul class="xp-list">
-              <li><span>Закрытый Discord-канал клана</span><b>EPSILON</b></li>
-              <li><span>Сильная команда и тренировки</span><b>ежедневно</b></li>
-              <li><span>Развитие и награды</span><b>турниры</b></li>
-            </ul>
-          </article>
-          <article class="card feature reveal">
-            <span class="feature__num">02</span>
-            <div class="feature__icon">◈</div>
-            <h3>Требования</h3>
-            <ul class="xp-list">
-              <li><span>Discord</span><b>обязателен</b></li>
-              <li><span>Уровень и опыт</span><b>проверяются руководством</b></li>
-            </ul>
-            <p>Discord обязателен для всех участников клана. Без игрового ранга заявка не рассматривается.</p>
-          </article>
-          <article class="card feature reveal">
-            <span class="feature__num">03</span>
-            <div class="feature__icon">◎</div>
-            <h3>Процесс</h3>
-            <ul class="xp-list">
-              <li><span>Заявка через сайт</span><b>проверка</b></li>
-              <li><span>Проверка руководства</span><b>одобрение</b></li>
-              <li><span>Вступление</span><b>адаптация</b></li>
-            </ul>
-            <p>Заявка через сайт → проверка руководства → вступление в состав.</p>
-          </article>
-          <article class="card feature reveal">
-            <span class="feature__num">04</span>
-            <div class="feature__icon">✦</div>
-            <h3>Действие</h3>
-            <p>Перейдите в Discord для подачи заявки.</p>
-            <a class="btn btn--primary btn--small" href="https://discord.gg/CZKrxnHGH" target="_blank" rel="noopener">Discord</a>
-          </article>
-        </div>
-        <form class="admin-form epsilon-join-form" id="epsilon-join-form">
-          <h3>Заявка на вступление</h3>
-          <div class="form-grid">
-            <label class="admin-field"><span>Игровой ник</span><input id="epsilon-nick" type="text" placeholder="Ник" required /></label>
-            <label class="admin-field"><span>Discord</span><input id="epsilon-discord" type="text" placeholder="ник#0000" required /></label>
-          </div>
-          <label class="admin-field"><span>Сообщение</span><textarea id="epsilon-message" rows="3" placeholder="Почему хочешь вступить в клан"></textarea></label>
-          <button class="btn btn--primary btn--small" type="submit">Отправить заявку</button>
-        </form>
-      </div>
-    </section>
-
-    <!-- ============ NEWS ============ -->
-    <section class="section" id="news">
-      <div class="container">
-        <span class="eyebrow">Новости</span>
-        <h2>Новости и события клана</h2>
-        <p class="lead">Объявления руководства, набор, результаты, изменения состава, важные события.</p>
-        <div class="grid grid--2" id="news-grid"></div>
-      </div>
-    </section>
-
-    <!-- ============ EXTRAS ============ -->
-    <section class="section" id="extras">
-      <div class="container">
-        <span class="eyebrow">Дополнения</span>
-        <h2>Достижения, история и почёт</h2>
-        <p class="lead">Достижения клана, история вайпов, дипломатия и союзы, доска почёта.</p>
-        <div class="grid grid--2">
-          <article class="card feature reveal">
-            <span class="feature__num">07</span>
-            <div class="feature__icon">✦</div>
-            <h3>Достижения</h3>
-            <div class="admin-list" id="achievement-list"></div>
-          </article>
-          <article class="card feature reveal">
-            <span class="feature__num">08</span>
-            <div class="feature__icon">◈</div>
-            <h3>История вайпов</h3>
-            <div class="admin-list" id="wipe-list"></div>
-          </article>
-          <article class="card feature reveal">
-            <span class="feature__num">09</span>
-            <div class="feature__icon">◎</div>
-            <h3>Дипломатия</h3>
-            <div class="admin-list" id="diplo-list"></div>
-          </article>
-          <article class="card feature reveal">
-            <span class="feature__num">10</span>
-            <div class="feature__icon">✦</div>
-            <h3>Доска почёта</h3>
-            <div class="admin-list" id="honor-list"></div>
-          </article>
-        </div>
-      </div>
-    </section>
-
   </main>
 
   <footer class="site-footer">
@@ -394,6 +186,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=3"></script>
+  <script src="script.js?v=4"></script>
 </body>
 </html>

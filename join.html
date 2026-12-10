@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вступление — EPSILON</title>
+  <meta name="description" content="Обязательная заявка на вступление в клан EPSILON. Заполни анкету — после отправки откроется Discord-сервер клана.">
+  <meta name="theme-color" content="#18192E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9B%8F%3C/text%3E%3C/svg%3E">
+  <script src="supabase-config.js?v=1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="styles.css?v=4">
+</head>
+<body>
+  <div class="space" aria-hidden="true">
+    <div class="stars stars-1"></div>
+    <div class="stars stars-2"></div>
+    <div class="nebula"></div>
+  </div>
+
+  <header class="site-header" id="top">
+    <a class="brand" href="index.html">
+      <span class="brand__mark">E</span>
+      <span class="brand__text">EPSILON</span>
+    </a>
+    <nav class="site-nav" aria-label="Основная навигация">
+      <a href="index.html">Главная</a>
+      <a href="index.html#clan">Клан</a>
+      <a href="stats.html">Статистика</a>
+      <a href="competitions.html">Соревнования</a>
+      <a href="join.html" class="is-active" aria-current="page">Вступление</a>
+      <a href="news.html">Новости</a>
+      <a href="extras.html">Дополнения</a>
+      <a href="admin.html" class="nav-admin">Панель управления</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn btn--primary btn--small" href="#application" data-scroll="application">Заполнить заявку</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <span class="eyebrow">Вступление</span>
+        <h1>Заявка в EPSILON</h1>
+        <p class="lead">Вступление в клан — только через обязательную анкету. После её отправки открывается ссылка на Discord-сервер EPSILON.</p>
+      </div>
+    </section>
+
+    <section class="page-section" id="application">
+      <div class="container">
+        <div class="join-intro">
+          <article class="card feature reveal">
+            <span class="feature__num">01</span>
+            <div class="feature__icon">✦</div>
+            <h3>Что даёт клан</h3>
+            <ul class="xp-list">
+              <li><span>Сильная команда и тренировки</span><b>ежедневно</b></li>
+              <li><span>Внутренние турниры</span><b>призовые</b></li>
+              <li><span>Закрытый Discord-сервер</span><b>после заявки</b></li>
+            </ul>
+          </article>
+          <article class="card feature reveal">
+            <span class="feature__num">02</span>
+            <div class="feature__icon">◈</div>
+            <h3>Требования</h3>
+            <ul class="xp-list">
+              <li><span>Discord</span><b>обязателен</b></li>
+              <li><span>Анкета</span><b>все поля обязательны</b></li>
+              <li><span>Собеседование</span><b>по решению руководства</b></li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="join-note">
+          <div class="join-note__icon">⚜️</div>
+          <div>
+            <b>Как проходит вступление</b>
+            <p>Заполни анкету → руководство проверяет ответы → при необходимости проходит собеседование → решение о вступлении. Ссылка на Discord открывается сразу после отправки заявки.</p>
+          </div>
+        </div>
+
+        <div id="join-auth-required" class="card apply-form">
+          <div class="apply-form__head">
+            <span class="eyebrow">Вход в клан</span>
+            <h3>Нужен аккаунт EPSILON</h3>
+            <p>Заявка доступна только после входа или регистрации. После регистрации откроется форма заявки.</p>
+          </div>
+          <a class="btn btn--primary" href="auth.html?next=join.html">Войти или зарегистрироваться</a>
+        </div>
+
+        <div id="join-form-wrap">
+          <form class="card apply-form" id="epsilon-join-form" novalidate>
+            <div class="apply-form__head">
+              <span class="eyebrow">Обязательная анкета</span>
+              <h3>⚜️ EPSILON — ЗАЯВКА В КЛАН</h3>
+              <p>Ответь на все вопросы. Заявка рассматривается руководством клана EPSILON.</p>
+            </div>
+
+            <fieldset class="apply-section">
+              <legend>1. Основная информация</legend>
+              <div class="form-grid">
+                <label class="apply-question">
+                  <span>1. Игровой ник</span>
+                  <input id="epsilon-nick" name="nick" type="text" placeholder="Твой ник в Minecraft" minlength="3" maxlength="32" autocomplete="nickname" required>
+                </label>
+                <label class="apply-question">
+                  <span>2. Возраст</span>
+                  <input id="epsilon-age" name="age" type="number" min="8" max="99" placeholder="Например, 16" required>
+                </label>
+                <label class="apply-question">
+                  <span>3. Основной сервер</span>
+                  <input id="epsilon-server" name="server" type="text" placeholder="MagicWorld" required>
+                </label>
+                <label class="apply-question">
+                  <span>4. PvP-навыки (1–10)</span>
+                  <input id="epsilon-pvp" name="pvp" type="number" min="1" max="10" placeholder="От 1 до 10" required>
+                </label>
+                <label class="apply-question">
+                  <span>5. Сколько времени в день играешь?</span>
+                  <input id="epsilon-time" name="time" type="text" placeholder="Например, 3–4 часа" required>
+                </label>
+                <label class="apply-question">
+                  <span>Discord для связи <small>обязательно — туда придёт приглашение</small></span>
+                  <input id="epsilon-discord" name="discord" type="text" placeholder="ник#0000" required>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset class="apply-section">
+              <legend>2. Мотивация и доверие</legend>
+              <label class="apply-question">
+                <span>6. Почему хочешь вступить именно в EPSILON?</span>
+                <textarea id="epsilon-why" name="why" rows="3" placeholder="Расскажи о мотивации" required></textarea>
+              </label>
+              <label class="apply-question">
+                <span>7. Что для тебя важнее: личная выгода или успех всей команды?</span>
+                <textarea id="epsilon-team" name="team" rows="3" placeholder="Твой ответ" required></textarea>
+              </label>
+              <label class="apply-question">
+                <span>8. Если другой клан предложит тебе ресурсы за информацию о нашей базе, что сделаешь?</span>
+                <textarea id="epsilon-info" name="info" rows="3" placeholder="Твой ответ" required></textarea>
+              </label>
+              <label class="apply-question">
+                <span>9. Если твои друзья решат покинуть EPSILON и позовут тебя с собой, как поступишь?</span>
+                <textarea id="epsilon-friends" name="friends" rows="3" placeholder="Твой ответ" required></textarea>
+              </label>
+              <label class="apply-question">
+                <span>10. Если возникнет конфликт с руководством, попробуешь решить его или сразу покинешь клан?</span>
+                <textarea id="epsilon-conflict" name="conflict" rows="3" placeholder="Твой ответ" required></textarea>
+              </label>
+            </fieldset>
+
+            <p class="apply-warning">⚠️ Отвечай честно. Руководство EPSILON может провести дополнительное собеседование перед принятием решения.</p>
+
+            <div class="apply-actions">
+              <label class="admin-check">
+                <input id="epsilon-consent" type="checkbox" required>
+                <span>Подтверждаю, что ответил честно, и согласен на дополнительное собеседование.</span>
+              </label>
+              <button class="btn btn--primary" type="submit">Отправить заявку</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card success-panel" id="join-success" hidden>
+          <span class="success-panel__icon">✅</span>
+          <h3>Заявка отправлена</h3>
+          <p>Спасибо, <b id="join-success-nick">игрок</b>! Анкета сохранена и передана руководству EPSILON. Ниже открылся доступ к Discord-серверу клана.</p>
+          <button class="btn btn--ghost btn--small" type="button" id="join-reset">Отправить новую заявку</button>
+        </div>
+
+        <div class="discord-gate is-locked" id="discord-gate">
+          <div class="discord-gate__icon" id="discord-gate-icon">🔒</div>
+          <div class="discord-gate__body">
+            <h3 id="discord-gate-title">Discord откроется после заявки</h3>
+            <p id="discord-gate-text">Сначала заполни и отправь обязательную анкету. Ссылка на Discord-сервер EPSILON появится здесь сразу после отправки.</p>
+          </div>
+          <a class="btn btn--primary" id="discord-gate-link" href="https://discord.gg/CZKrxnHGH" target="_blank" rel="noopener" hidden>Войти в Discord</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>EPSILON © 2026</span>
+    <span>MagicWorld · Minecraft</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js?v=4"></script>
+</body>
+</html>

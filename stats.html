@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Статистика — EPSILON</title>
+  <meta name="description" content="Статистика клана EPSILON: уровень, общий опыт, позиция в рейтинге MagicWorld и активность участников.">
+  <meta name="theme-color" content="#18192E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9B%8F%3C/text%3E%3C/svg%3E">
+  <script src="supabase-config.js?v=1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="styles.css?v=4">
+</head>
+<body>
+  <div class="space" aria-hidden="true">
+    <div class="stars stars-1"></div>
+    <div class="stars stars-2"></div>
+    <div class="nebula"></div>
+  </div>
+
+  <header class="site-header" id="top">
+    <a class="brand" href="index.html">
+      <span class="brand__mark">E</span>
+      <span class="brand__text">EPSILON</span>
+    </a>
+    <nav class="site-nav" aria-label="Основная навигация">
+      <a href="index.html">Главная</a>
+      <a href="index.html#clan">Клан</a>
+      <a href="stats.html" class="is-active" aria-current="page">Статистика</a>
+      <a href="competitions.html">Соревнования</a>
+      <a href="join.html">Вступление</a>
+      <a href="news.html">Новости</a>
+      <a href="extras.html">Дополнения</a>
+      <a href="admin.html" class="nav-admin">Панель управления</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn btn--primary btn--small" href="join.html">Подать заявку</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <span class="eyebrow">Статистика</span>
+        <h1>Динамика клана</h1>
+        <p class="lead">Уровень, опыт, позиция в рейтинге, состав и активность игроков EPSILON.</p>
+      </div>
+    </section>
+
+    <section class="page-section">
+      <div class="container">
+        <div class="grid grid--4">
+          <article class="card stat reveal">
+            <span class="stat__label">Уровень клана</span>
+            <b class="stat__value" id="stat-level" data-counter="12">12</b>
+            <span class="stat__hint">текущий уровень</span>
+          </article>
+          <article class="card stat reveal">
+            <span class="stat__label">Общий опыт</span>
+            <b class="stat__value" id="stat-exp" data-counter="1843200">1843200</b>
+            <span class="stat__hint">XP клана</span>
+          </article>
+          <article class="card stat reveal">
+            <span class="stat__label">Опыт до следующего уровня</span>
+            <b class="stat__value" id="stat-exp-next" data-counter="420000">420000</b>
+            <span class="stat__hint">XP</span>
+          </article>
+          <article class="card stat reveal">
+            <span class="stat__label">Позиция в рейтинге</span>
+            <b class="stat__value" id="stat-position" data-counter="3">3</b>
+            <span class="stat__hint">MagicWorld</span>
+          </article>
+        </div>
+
+        <div class="grid grid--2" style="margin-top: 20px;">
+          <article class="card feature reveal" id="xp-card">
+            <span class="feature__num">01</span>
+            <div class="feature__icon">◈</div>
+            <h3>Система опыта</h3>
+            <ul class="xp-list">
+              <li><span>Убийство игрока</span><b>3–7 XP</b></li>
+              <li><span>Разрушенные блоки</span><b>1 000 блоков = 1 XP</b></li>
+              <li><span>Убитые мобы</span><b>1 000 мобов = 1 XP</b></li>
+            </ul>
+            <p>Весь полученный опыт поступает в общий опыт клана.</p>
+          </article>
+          <article class="card feature reveal" id="history-card">
+            <span class="feature__num">02</span>
+            <div class="feature__icon">◎</div>
+            <h3>История и динамика</h3>
+            <div class="progress-track"><div class="progress-fill" id="stat-progress-fill"></div></div>
+            <span class="stat__hint" id="stat-progress-label">0%</span>
+            <div class="admin-list" id="clan-history"></div>
+          </article>
+        </div>
+
+        <div class="info-grid">
+          <div class="info-item"><span>Участников</span><b id="stat-members">9</b></div>
+          <div class="info-item"><span>Активных игроков</span><b id="stat-active">6</b></div>
+          <div class="info-item"><span>Всего XP клана</span><b id="stat-exp-total">1843200</b></div>
+          <div class="info-item"><span>Опыт до уровня</span><b id="stat-exp-next-total">420000</b></div>
+        </div>
+
+        <article class="card feature reveal magicworld" id="magicworld-card" style="margin-top: 20px;">
+          <span class="feature__num">03</span>
+          <div class="feature__icon">✦</div>
+          <h3>MagicWorld</h3>
+          <p>Сервер MagicWorld — игровая платформа клана EPSILON.</p>
+          <div class="info-grid info-grid--2">
+            <div class="info-item"><span>Сервер</span><b>MagicWorld</b></div>
+            <div class="info-item"><span>Статус</span><b>Играет</b></div>
+            <div class="info-item"><span>Игроков онлайн</span><b>обновляется вручную</b></div>
+            <div class="info-item"><span>Источник</span><b>официальный API / ручная настройка</b></div>
+          </div>
+          <p class="admin-card__hint" id="magicworld-note">Данные о сервере и онлайне MagicWorld собираются через официальный API при интеграции; в демо-режиме заполняются вручную и не фейкуются.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="page-section" style="padding-top: 0;">
+      <div class="container">
+        <span class="eyebrow">Опыт</span>
+        <h2>Система опыта EPSILON</h2>
+        <p class="lead">Как клан зарабатывает опыт и что нужно для следующего уровня.</p>
+        <div class="grid grid--2" style="margin-top: 24px;">
+          <article class="card feature reveal" id="xp-rules-card">
+            <span class="feature__num">04</span>
+            <div class="feature__icon">◈</div>
+            <h3>Получение опыта</h3>
+            <ul class="xp-list">
+              <li><span>Убийство игрока</span><b>3–7 XP</b></li>
+              <li><span>Разрушенные блоки</span><b>1 000 блоков = 1 XP</b></li>
+              <li><span>Убитые мобы</span><b>1 000 мобов = 1 XP</b></li>
+            </ul>
+            <p>Весь полученный опыт участников поступает в общий опыт клана.</p>
+          </article>
+          <article class="card feature reveal" id="xp-total-card">
+            <span class="feature__num">05</span>
+            <div class="feature__icon">◎</div>
+            <h3>Общий опыт клана</h3>
+            <p>Текущий уровень клана: <b id="xp-level">12</b></p>
+            <p>Всего накоплено: <b id="xp-total">1843200</b> XP</p>
+            <p>До следующего уровня: <b id="xp-exp-next">420000</b> XP</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>EPSILON © 2026</span>
+    <span>MagicWorld · Minecraft</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js?v=4"></script>
+</body>
+</html>

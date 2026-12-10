@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Новости — EPSILON</title>
+  <meta name="description" content="Новости и события клана EPSILON: объявления руководства, набор, результаты турниров и изменения состава.">
+  <meta name="theme-color" content="#18192E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9B%8F%3C/text%3E%3C/svg%3E">
+  <script src="supabase-config.js?v=1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="styles.css?v=4">
+</head>
+<body>
+  <div class="space" aria-hidden="true">
+    <div class="stars stars-1"></div>
+    <div class="stars stars-2"></div>
+    <div class="nebula"></div>
+  </div>
+
+  <header class="site-header" id="top">
+    <a class="brand" href="index.html">
+      <span class="brand__mark">E</span>
+      <span class="brand__text">EPSILON</span>
+    </a>
+    <nav class="site-nav" aria-label="Основная навигация">
+      <a href="index.html">Главная</a>
+      <a href="index.html#clan">Клан</a>
+      <a href="stats.html">Статистика</a>
+      <a href="competitions.html">Соревнования</a>
+      <a href="join.html">Вступление</a>
+      <a href="news.html" class="is-active" aria-current="page">Новости</a>
+      <a href="extras.html">Дополнения</a>
+      <a href="admin.html" class="nav-admin">Панель управления</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn btn--primary btn--small" href="join.html">Подать заявку</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <span class="eyebrow">Новости</span>
+        <h1>Новости и события</h1>
+        <p class="lead">Объявления руководства, набор в клан, результаты турниров, изменения состава и важные события EPSILON.</p>
+      </div>
+    </section>
+
+    <section class="page-section">
+      <div class="container">
+        <div class="grid grid--2" id="news-grid"></div>
+        <div class="join-note">
+          <div class="join-note__icon">◈</div>
+          <div>
+            <b>Следи за набором</b>
+            <p>Новости о наборе публикуются здесь. Подать заявку можно на странице «Вступление» — Discord открывается после отправки анкеты.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>EPSILON © 2026</span>
+    <span>MagicWorld · Minecraft</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js?v=4"></script>
+</body>
+</html>

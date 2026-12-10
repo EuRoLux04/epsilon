@@ -11,6 +11,18 @@
   const DB_KEY = 'epsilon_site_db_v4';
   const ADMIN_SESSION_KEY = 'epsilon_admin_session';
   const ADMIN_ACCESS_CODE = 'epsilon-admin';
+  const APPLICATION_STORAGE_KEY = 'epsilon_join_application_v1';
+  const DISCORD_INVITE = 'https://discord.gg/CZKrxnHGH';
+
+  /* ---------- Облако Supabase ---------- */
+  const SUPABASE_URL = String(window.SUPABASE_URL || '').trim();
+  const SUPABASE_KEY = String(window.SUPABASE_PUBLISHABLE_KEY || window.SUPABASE_ANON_KEY || '').trim();
+  const cloudEnabled = Boolean(SUPABASE_URL && SUPABASE_KEY && window.supabase && typeof window.supabase.createClient === 'function');
+  const supabaseClient = cloudEnabled ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+  let cloudUser = null;
+  let cloudProfile = null;
+  let cloudProfileList = [];
+  let cloudSaveTimer = null;
 
   /* ---------- Toast ---------- */
   const toast = document.getElementById('toast');
@@ -101,7 +113,28 @@
     try { const raw = localStorage.getItem(DB_KEY); if (raw) return { ...fallback, ...JSON.parse(raw) }; } catch (e) { console.error(e); }
     return fallback;
   };
-  const saveDB = () => { try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (e) { console.error(e); } };
+  const publicState = () => {
+    const clone = { ...db };
+    delete clone.applications;
+    delete clone.journal;
+    return clone;
+  };
+  const queueCloudSave = () => {
+    if (!cloudEnabled || !cloudProfile || !ADMIN_ROLES.includes(cloudProfile.role)) return;
+    clearTimeout(cloudSaveTimer);
+    cloudSaveTimer = setTimeout(async () => {
+      try {
+        const { error } = await supabaseClient
+          .from('epsilon_state')
+          .upsert({ id: 1, data: publicState(), updated_at: new Date().toISOString() }, { onConflict: 'id' });
+        if (error) { console.error('cloud save', error); showToast('Не удалось сохранить данные в облако'); }
+      } catch (err) { console.error(err); }
+    }, 350);
+  };
+  const saveDB = () => {
+    try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (e) { console.error(e); }
+    queueCloudSave();
+  };
   const LEADER_RANKS = ['head', 'deputy'];
   const RANKS = [
     { key: 'head', label: 'Глава', group: 'head' },
@@ -128,7 +161,12 @@
 
   const loadAdminSession = () => readJSON(ADMIN_SESSION_KEY, null);
   const saveAdminSession = (s) => { try { if (s) localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(ADMIN_SESSION_KEY); } catch (e) { console.error(e); } };
-  const getAdminSession = () => (adminSession && adminSession.code === ADMIN_ACCESS_CODE ? adminSession : null);
+  const getAdminSession = () => {
+    if (cloudEnabled) {
+      return cloudProfile && ADMIN_ROLES.includes(cloudProfile.role) ? { role: cloudProfile.role, code: 'cloud' } : null;
+    }
+    return adminSession && adminSession.code === ADMIN_ACCESS_CODE ? adminSession : null;
+  };
 
   let db = loadDB();
   let adminSession = loadAdminSession();
@@ -172,19 +210,29 @@
   };
 
   /* ---------- Рендер: статистика, история, опыт ---------- */
+  const setStatValue = (id, value, counter = true) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = fmt(value);
+    if (counter) el.dataset.counter = String(Number(value) || 0);
+  };
   const renderStats = () => {
     const stats = db.stats || {};
-    const levelEl = document.getElementById('stat-level'); if (levelEl) levelEl.textContent = fmt(stats.level);
-    const expEl = document.getElementById('stat-exp'); if (expEl) expEl.textContent = fmt(stats.exp);
-    const expNextEl = document.getElementById('stat-exp-next'); if (expNextEl) expNextEl.textContent = fmt(stats.expToNext);
-    const positionEl = document.getElementById('stat-position'); if (positionEl) positionEl.textContent = String(stats.ranking ?? '—');
-    const membersEl = document.getElementById('stat-members'); if (membersEl) membersEl.textContent = fmt(stats.members);
-    const activeEl = document.getElementById('stat-active'); if (activeEl) activeEl.textContent = fmt(stats.active);
-    const expTotalEl = document.getElementById('stat-exp-total'); if (expTotalEl) expTotalEl.textContent = fmt(stats.exp);
-    const expNextTotalEl = document.getElementById('stat-exp-next-total'); if (expNextTotalEl) expNextTotalEl.textContent = fmt(stats.expToNext);
-    const xpLevelEl = document.getElementById('xp-level'); if (xpLevelEl) xpLevelEl.textContent = fmt(stats.level);
-    const xpTotalEl = document.getElementById('xp-total'); if (xpTotalEl) xpTotalEl.textContent = fmt(stats.exp);
-    const xpExpNextEl = document.getElementById('xp-exp-next'); if (xpExpNextEl) xpExpNextEl.textContent = fmt(stats.expToNext);
+    setStatValue('stat-level', stats.level);
+    setStatValue('stat-exp', stats.exp);
+    setStatValue('stat-exp-next', stats.expToNext);
+    setStatValue('stat-position', stats.ranking);
+    setStatValue('stat-members', stats.members);
+    setStatValue('stat-active', stats.active);
+    setStatValue('stat-exp-total', stats.exp);
+    setStatValue('stat-exp-next-total', stats.expToNext);
+    setStatValue('xp-level', stats.level);
+    setStatValue('xp-total', stats.exp);
+    setStatValue('xp-exp-next', stats.expToNext);
+    setStatValue('hero-position', stats.ranking);
+    setStatValue('hero-level', stats.level);
+    setStatValue('hero-exp', stats.exp);
+    setStatValue('hero-members', stats.members);
 
     const exp = Number(stats.exp) || 0;
     const expToNext = Number(stats.expToNext) || 0;
@@ -323,19 +371,42 @@
       || '<p class="admin-empty">Новостей пока нет.</p>';
   };
 
+  const APPLICATION_STATUS_LABELS = { new: 'Новая', accepted: 'Одобрена', declined: 'Отклонена' };
+  const applicationAnswers = (a) => {
+    const rows = [
+      ['Возраст', a.age],
+      ['Основной сервер', a.server],
+      ['PvP-навыки', a.pvp ? `${a.pvp} / 10` : ''],
+      ['Время в игре', a.time],
+      ['Discord', a.discord],
+      ['Почему EPSILON', a.why],
+      ['Личная выгода или команда', a.team],
+      ['Предложение за информацию о базе', a.info],
+      ['Уход друзей из клана', a.friends],
+      ['Конфликт с руководством', a.conflict],
+      ['Сообщение', a.message]
+    ];
+    return rows.filter(([, value]) => value).map(([label, value]) => `
+      <dt>${escapeHtml(label)}</dt>
+      <dd>${escapeHtml(value)}</dd>`).join('');
+  };
   const renderAdminApplications = () => {
     const box = document.getElementById('epsilon-admin-applications');
     if (!box) return;
     box.innerHTML = (db.applications || []).map((a) => `
       <div class="admin-item" data-application-id="${a.id}">
-        <span class="admin-item__main">${escapeHtml(a.nick)} · ${escapeHtml(a.discord)}</span>
-        <span class="admin-item__ach">${escapeHtml(a.message || '')}</span>
+        <span class="admin-item__main">${escapeHtml(a.nick)} · ${escapeHtml(a.discord || 'Discord не указан')}</span>
+        <span class="admin-item__ach">${escapeHtml(APPLICATION_STATUS_LABELS[a.status] || 'Новая')} · ${formatDate(a.date)}</span>
+        <details class="application-details">
+          <summary>Ответы на анкету</summary>
+          <dl>${applicationAnswers(a) || '<dd>Ответы не заполнены.</dd>'}</dl>
+        </details>
         <span class="admin-actions">
           <button class="btn btn--ghost btn--small" type="button" data-approve-application="${a.id}">Одобрить</button>
           <button class="btn btn--ghost btn--small" type="button" data-del-application="${a.id}">Удалить</button>
         </span>
       </div>`).join('')
-      || '<p class="admin-empty">Заявок пока нет.</p>';
+      || '<p class="admin-empty">Заявок пока нет. Новые анкеты появятся здесь после отправки на странице «Вступление».</p>';
   };
 
   const renderAdminAchievements = () => {
@@ -382,6 +453,7 @@
     'achievement.del': 'Достижение удалено',
     'history.add': 'История добавлена',
     'history.del': 'История удалена',
+    'application.add': 'Заявка отправлена',
     'application.approve': 'Заявка одобрена',
     'application.del': 'Заявка удалена'
   };
@@ -402,6 +474,191 @@
     if (db.journal.length > 30) db.journal = db.journal.slice(0, 30);
     saveDB();
     renderJournal();
+  };
+
+  /* ---------- Облако: данные, аккаунты, заявки ---------- */
+  const rerenderAll = () => {
+    renderHeroNews();
+    renderClanList();
+    renderLeadership();
+    renderStats();
+    renderCompetitions();
+    renderNews();
+    renderAchievementList();
+    renderWipeList();
+    renderDiplomacyList();
+    renderHonorList();
+    renderAdminMembers();
+    renderAdminCompetitions();
+    renderAdminNews();
+    renderAdminApplications();
+    renderAdminAchievements();
+    renderAdminHistory();
+    renderJournal();
+    renderRightsList();
+    applyAdminAccess();
+  };
+
+  const loadCloudState = async () => {
+    if (!cloudEnabled) return;
+    try {
+      const { data, error } = await supabaseClient.from('epsilon_state').select('data').eq('id', 1).maybeSingle();
+      if (error) { console.warn('cloud state', error); return; }
+      const cloud = data && data.data && typeof data.data === 'object' ? data.data : null;
+      if (cloud && Object.keys(cloud).length) {
+        db = { ...DEFAULT_DB(), ...cloud, applications: db.applications || [], journal: db.journal || [] };
+        saveJSON(DB_KEY, db);
+        rerenderAll();
+      } else if (getAdminSession()) {
+        queueCloudSave();
+      }
+    } catch (err) { console.error(err); }
+  };
+
+  const loadCloudProfiles = async () => {
+    if (!cloudEnabled) return;
+    const { data, error } = await supabaseClient
+      .from('epsilon_profiles')
+      .select('id,nick,role,created_at')
+      .order('created_at', { ascending: true });
+    if (error) { console.warn('cloud profiles', error); return; }
+    cloudProfileList = data || [];
+  };
+
+  const loadCloudApplications = async () => {
+    if (!cloudEnabled || !getAdminSession()) return;
+    const { data, error } = await supabaseClient
+      .from('epsilon_applications')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error) { console.warn('cloud applications', error); return; }
+    db.applications = (data || []).map((a) => ({
+      id: a.id,
+      nick: a.nick,
+      discord: a.discord,
+      age: a.age,
+      server: a.server,
+      pvp: a.pvp,
+      time: a.time,
+      why: a.why,
+      team: a.team,
+      info: a.info,
+      friends: a.friends,
+      conflict: a.conflict,
+      consent: a.consent,
+      date: a.created_at ? String(a.created_at).slice(0, 10) : '',
+      status: a.status || 'new'
+    }));
+    renderAdminApplications();
+  };
+
+  const loadMyApplication = async () => {
+    if (!cloudEnabled || !cloudUser) return;
+    const { data, error } = await supabaseClient
+      .from('epsilon_applications')
+      .select('id,nick,created_at')
+      .eq('user_id', cloudUser.id)
+      .order('created_at', { ascending: false })
+      .limit(1);
+    if (error || !data || !data.length) return;
+    const saved = { nick: data[0].nick, id: data[0].id, date: data[0].created_at ? String(data[0].created_at).slice(0, 10) : '' };
+    saveJSON(APPLICATION_STORAGE_KEY, saved);
+    if (document.getElementById('join-form-wrap')) showApplicationSuccess(saved);
+  };
+
+  const updateAccountLink = () => {
+    const link = document.getElementById('account-link');
+    if (!link) return;
+    if (cloudUser) {
+      link.textContent = cloudProfile?.nick || 'Аккаунт';
+      link.href = 'auth.html';
+      link.title = 'Личный кабинет';
+    } else {
+      link.textContent = 'Войти';
+      const page = location.pathname.split('/').pop() || 'index.html';
+      link.href = `auth.html?next=${encodeURIComponent(page)}`;
+      link.title = 'Вход и регистрация';
+    }
+  };
+
+  const mountAccountLink = () => {
+    if (!cloudEnabled) return;
+    const actions = document.querySelector('.header-actions');
+    if (!actions || document.getElementById('account-link')) return;
+    const link = document.createElement('a');
+    link.id = 'account-link';
+    link.className = 'btn btn--ghost btn--small';
+    actions.appendChild(link);
+    updateAccountLink();
+  };
+
+  const setAuthStatus = (message, type = 'info') => {
+    const el = document.getElementById('auth-status');
+    if (!el) return;
+    el.textContent = message;
+    el.classList.remove('is-error', 'is-success');
+    if (type === 'error') el.classList.add('is-error');
+    if (type === 'success') el.classList.add('is-success');
+  };
+
+  const authRedirect = () => {
+    const next = new URLSearchParams(location.search).get('next');
+    const safe = next && /^[a-z0-9._-]+\.html$/i.test(next) ? next : 'index.html';
+    location.href = safe;
+  };
+
+  const applyCloudSession = async (session) => {
+    cloudUser = session && session.user ? session.user : null;
+    cloudProfile = null;
+    cloudProfileList = [];
+    if (cloudUser) {
+      const { data, error } = await supabaseClient
+        .from('epsilon_profiles')
+        .select('id,nick,role,created_at')
+        .eq('id', cloudUser.id)
+        .maybeSingle();
+      if (!error) cloudProfile = data;
+      if (getAdminSession()) {
+        await loadCloudProfiles();
+        await loadCloudApplications();
+      }
+      await loadMyApplication();
+    }
+    updateAccountLink();
+    applyAdminAccess();
+    updateJoinAccess();
+  };
+
+  const lockDiscord = () => {
+    const gate = document.getElementById('discord-gate');
+    if (gate) { gate.classList.add('is-locked'); gate.classList.remove('is-unlocked'); }
+    const icon = document.getElementById('discord-gate-icon');
+    if (icon) icon.textContent = '🔒';
+    const title = document.getElementById('discord-gate-title');
+    if (title) title.textContent = 'Discord откроется после заявки';
+    const text = document.getElementById('discord-gate-text');
+    if (text) text.textContent = 'Сначала заполни и отправь обязательную анкету. Ссылка на Discord-сервер EPSILON появится здесь сразу после отправки.';
+    const link = document.getElementById('discord-gate-link');
+    if (link) link.hidden = true;
+  };
+
+  const updateJoinAccess = () => {
+    const wrap = document.getElementById('join-form-wrap');
+    const required = document.getElementById('join-auth-required');
+    if (!wrap || !required) return;
+    if (!cloudEnabled) { required.hidden = true; return; }
+    if (!cloudUser) {
+      wrap.hidden = true;
+      required.hidden = false;
+      const success = document.getElementById('join-success');
+      if (success) success.hidden = true;
+      lockDiscord();
+      return;
+    }
+    required.hidden = true;
+    const saved = readJSON(APPLICATION_STORAGE_KEY, null);
+    if (saved && saved.nick) showApplicationSuccess(saved);
+    else wrap.hidden = false;
   };
 
   /* ---------- Доступ и права админки ---------- */
@@ -427,6 +684,24 @@
     if (!box) return;
     const s = getAdminSession();
     const actor = s ? s.role : '';
+    if (cloudEnabled) {
+      box.innerHTML = (cloudProfileList || []).map((p) => {
+        const isSelf = cloudUser && p.id === cloudUser.id;
+        return `
+          <div class="admin-item">
+            <span class="admin-item__main">${escapeHtml(p.nick)}${isSelf ? ' · это вы' : ''}</span>
+            <span class="admin-item__ach">${escapeHtml(ROLE_LABELS[p.role] || 'Участник')}</span>
+            <span class="admin-actions">
+              <select class="admin-select" data-profile-role="${p.id}" ${isSelf ? 'disabled' : ''}>
+                ${RANKS.map((r) => `<option value="${r.key}" ${r.key === p.role ? 'selected' : ''} ${canAssignRole(actor, r.key) ? '' : 'disabled'}>${r.label}</option>`).join('')}
+              </select>
+              <button class="btn btn--ghost btn--small" type="button" data-profile-save="${p.id}" ${isSelf ? 'disabled' : ''}>Выдать</button>
+            </span>
+          </div>`;
+      }).join('')
+        || '<p class="admin-empty">Зарегистрированных аккаунтов пока нет. После регистрации игроков они появятся здесь.</p>';
+      return;
+    }
     box.innerHTML = (db.members || []).map((m) => `
       <div class="admin-item">
         <span class="admin-item__main">${escapeHtml(m.nick)}${m.name ? ' · ' + escapeHtml(m.name) : ''}</span>
@@ -458,20 +733,40 @@
     toggleAdminCard('admin-news-card', allowed);
     toggleAdminCard('admin-applications-card', allowed);
     const authForm = document.getElementById('admin-auth-form');
-    if (authForm) authForm.hidden = Boolean(allowed);
+    const cloudGate = document.getElementById('admin-cloud-gate');
     const logout = document.getElementById('admin-logout');
-    if (logout) logout.hidden = !allowed;
     updateNavAdmin();
     const state = document.getElementById('admin-auth-state');
-    if (state) state.textContent = allowed
-      ? `Статус: авторизация активна · роль: ${ROLE_LABELS[s.role]}`
-      : 'Статус: без авторизации · доступ есть только у главы, заместителя и модератора';
+    if (cloudEnabled) {
+      if (authForm) authForm.hidden = true;
+      if (cloudGate) cloudGate.hidden = allowed;
+      if (logout) {
+        logout.hidden = !cloudUser;
+        logout.textContent = cloudUser ? `Выйти (${cloudProfile?.nick || cloudUser.email})` : 'Выйти из панели';
+      }
+      if (state) {
+        if (allowed) state.textContent = `Статус: ${cloudProfile?.nick || cloudUser.email} · роль: ${ROLE_LABELS[s.role]}`;
+        else if (cloudUser) state.textContent = `Статус: аккаунт ${cloudProfile?.nick || cloudUser.email} · роль «${ROLE_LABELS[cloudProfile?.role] || 'Участник'}» — доступ только у руководства`;
+        else state.textContent = 'Статус: войдите в аккаунт главы, заместителя или модератора';
+      }
+    } else {
+      if (authForm) authForm.hidden = Boolean(allowed);
+      if (cloudGate) cloudGate.hidden = true;
+      if (logout) { logout.hidden = !allowed; logout.textContent = 'Выйти из панели'; }
+      if (state) state.textContent = allowed
+        ? `Статус: авторизация активна · роль: ${ROLE_LABELS[s.role]}`
+        : 'Статус: без авторизации · доступ есть только у главы, заместителя и модератора';
+    }
     if (allowed) { populateAdminForms(); renderRightsList(); syncMemberRankOptions(); }
   };
 
   /* ---------- Админка: авторизация ---------- */
   on('admin-auth-form', 'submit', (e) => {
     e.preventDefault();
+    if (cloudEnabled) {
+      location.href = 'auth.html?next=admin.html';
+      return;
+    }
     const password = document.getElementById('admin-password').value;
     const role = document.getElementById('admin-role').value || 'head';
     if (password !== ADMIN_ACCESS_CODE) { showToast('Неверный пароль доступа'); return; }
@@ -483,7 +778,17 @@
     showToast('Доступ к управлению разрешён');
   });
 
-  on('admin-logout', 'click', () => {
+  on('admin-logout', 'click', async () => {
+    if (cloudEnabled) {
+      await supabaseClient.auth.signOut();
+      cloudUser = null;
+      cloudProfile = null;
+      cloudProfileList = [];
+      applyAdminAccess();
+      updateAccountLink();
+      showToast('Вы вышли из аккаунта');
+      return;
+    }
     adminSession = null;
     saveAdminSession(null);
     applyAdminAccess();
@@ -637,21 +942,158 @@
   });
 
   /* ---------- Заявка на вступление ---------- */
-  on('epsilon-join-form', 'submit', (e) => {
-    e.preventDefault();
-    const nick = document.getElementById('epsilon-nick').value.trim();
-    const discord = document.getElementById('epsilon-discord').value.trim();
-    const message = document.getElementById('epsilon-message').value.trim();
-    const match = discord.match(/^([^@#]+)[@#](.*)$/);
-    if (nick.length < 3) { showToast('Игровой ник должен быть не короче 3 символов'); return; }
-    if (!match) { showToast('Укажите Discord: nick#0000'); return; }
-    db.applications = db.applications || [];
-    db.applications.unshift({ id: `a${Date.now().toString(36)}`, nick, discord, message, date: new Date().toISOString().slice(0, 10), status: 'new' });
-    saveDB();
-    renderAdminApplications();
-    showToast('Заявка на вступление отправлена');
+  const fieldValue = (id) => {
+    const el = document.getElementById(id);
+    return el ? String(el.value || '').trim() : '';
+  };
+  const unlockDiscord = () => {
+    const gate = document.getElementById('discord-gate');
+    if (gate) { gate.classList.remove('is-locked'); gate.classList.add('is-unlocked'); }
+    const icon = document.getElementById('discord-gate-icon');
+    if (icon) icon.textContent = '🔓';
+    const title = document.getElementById('discord-gate-title');
+    if (title) title.textContent = 'Discord-сервер EPSILON открыт';
+    const text = document.getElementById('discord-gate-text');
+    if (text) text.textContent = 'Заявка принята. Заходи в Discord-сервер клана — там руководство свяжется с тобой и назначит собеседование.';
+    const link = document.getElementById('discord-gate-link');
+    if (link) { link.href = DISCORD_INVITE; link.hidden = false; }
+  };
+  const showApplicationSuccess = (application) => {
+    const formWrap = document.getElementById('join-form-wrap');
+    if (formWrap) formWrap.hidden = true;
+    const success = document.getElementById('join-success');
+    if (success) success.hidden = false;
+    const nick = document.getElementById('join-success-nick');
+    if (nick) nick.textContent = application && application.nick ? application.nick : 'игрок';
+    unlockDiscord();
+  };
+  const resetApplicationView = () => {
+    const formWrap = document.getElementById('join-form-wrap');
+    if (formWrap) formWrap.hidden = false;
+    const success = document.getElementById('join-success');
+    if (success) success.hidden = true;
+    lockDiscord();
     const form = document.getElementById('epsilon-join-form');
     if (form) form.reset();
+    document.getElementById('join-form-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  on('epsilon-join-form', 'submit', async (e) => {
+    e.preventDefault();
+    if (cloudEnabled && !cloudUser) {
+      showToast('Сначала войдите в аккаунт');
+      location.href = 'auth.html?next=join.html';
+      return;
+    }
+    const form = e.currentTarget;
+    if (form && typeof form.checkValidity === 'function' && !form.checkValidity()) {
+      form.reportValidity();
+      showToast('Заполните все обязательные поля анкеты');
+      return;
+    }
+    const nick = fieldValue('epsilon-nick');
+    const discord = fieldValue('epsilon-discord');
+    if (nick.length < 3) { showToast('Игровой ник должен быть не короче 3 символов'); return; }
+    if (!/^[^@#\s]+[@#].+$/.test(discord)) { showToast('Укажите Discord в формате ник#0000'); return; }
+    const application = {
+      id: `app${Date.now().toString(36)}`,
+      nick,
+      discord,
+      age: fieldValue('epsilon-age'),
+      server: fieldValue('epsilon-server'),
+      pvp: fieldValue('epsilon-pvp'),
+      time: fieldValue('epsilon-time'),
+      why: fieldValue('epsilon-why'),
+      team: fieldValue('epsilon-team'),
+      info: fieldValue('epsilon-info'),
+      friends: fieldValue('epsilon-friends'),
+      conflict: fieldValue('epsilon-conflict'),
+      consent: Boolean(document.getElementById('epsilon-consent')?.checked),
+      date: new Date().toISOString().slice(0, 10),
+      status: 'new'
+    };
+    if (cloudEnabled) {
+      const { error } = await supabaseClient.from('epsilon_applications').insert({
+        id: application.id,
+        nick,
+        discord,
+        age: Number(application.age) || null,
+        server: application.server || null,
+        pvp: Number(application.pvp) || null,
+        time: application.time || null,
+        why: application.why || null,
+        team: application.team || null,
+        info: application.info || null,
+        friends: application.friends || null,
+        conflict: application.conflict || null,
+        consent: application.consent,
+        status: 'new',
+        user_id: cloudUser.id
+      });
+      if (error) {
+        console.error('application insert', error);
+        showToast(`Не удалось отправить заявку: ${error.message}`);
+        return;
+      }
+    }
+    db.applications = db.applications || [];
+    db.applications.unshift(application);
+    saveDB();
+    try { localStorage.setItem(APPLICATION_STORAGE_KEY, JSON.stringify({ nick, id: application.id, date: application.date })); } catch (err) { console.error(err); }
+    renderAdminApplications();
+    addJournal('application.add', `Новая заявка: ${nick}`);
+    showApplicationSuccess(application);
+    showToast('Заявка отправлена — доступ к Discord открыт');
+  });
+
+  /* ---------- Аутентификация (auth.html) ---------- */
+  let authFormMode = 'login';
+  const setAuthMode = (mode) => {
+    authFormMode = mode;
+    const nickField = document.getElementById('auth-nick-field');
+    if (nickField) nickField.style.display = mode === 'register' ? '' : 'none';
+    const submitBtn = document.getElementById('auth-submit');
+    if (submitBtn) submitBtn.textContent = mode === 'register' ? 'Зарегистрироваться' : 'Войти';
+  };
+  const authNextUrl = () => {
+    const next = new URLSearchParams(location.search).get('next');
+    return (next && /^[a-z0-9._-]+\.html$/i.test(next)) ? next : 'index.html';
+  };
+  on('auth-switch-login', 'click', () => setAuthMode('login'));
+  on('auth-switch-register', 'click', () => setAuthMode('register'));
+  on('auth-form', 'submit', async (e) => {
+    e.preventDefault();
+    if (!cloudEnabled || !supabaseClient) { showToast('Облако Supabase недоступно'); return; }
+    const email = fieldValue('auth-email');
+    const password = document.getElementById('auth-password')?.value || '';
+    if (!email || !password) { showToast('Заполните email и пароль'); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { showToast('Введите корректный email'); return; }
+    if (password.length < 6) { showToast('Пароль должен быть не короче 6 символов'); return; }
+    if (authFormMode === 'register') {
+      const nick = fieldValue('auth-nick');
+      if (!nick || nick.length < 3) { showToast('Игровой ник должен быть не короче 3 символов'); return; }
+      const { data, error } = await supabaseClient.auth.signUp({ email, password, options: { data: { nick } } });
+      if (error) { setAuthStatus('Ошибка регистрации: ' + (error.message || 'ошибка'), 'error'); return; }
+      if (data && data.session) {
+        await applyCloudSession(data.session);
+        setAuthStatus('Аккаунт создан', 'success');
+        location.href = authNextUrl();
+      } else {
+        setAuthStatus('Письмо с подтверждением отправлено. Зайдите и войдите в аккаунт.', 'info');
+      }
+      return;
+    }
+    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    if (error) { setAuthStatus('Неверный email или пароль', 'error'); return; }
+    await applyCloudSession(data.session);
+    setAuthStatus('Вход выполнен', 'success');
+    location.href = authNextUrl();
+  });
+
+  on('join-reset', 'click', () => {
+    try { localStorage.removeItem(APPLICATION_STORAGE_KEY); } catch (err) { console.error(err); }
+    resetApplicationView();
+    showToast('Можно заполнить новую заявку');
   });
 
   /* ---------- Делегация: кнопки админки и списки ---------- */
@@ -666,7 +1108,24 @@
     const delApplicationBtn = e.target.closest('[data-del-application]');
     const delAchievementBtn = e.target.closest('[data-del-achievement]');
     const delHistoryBtn = e.target.closest('[data-del-history]');
+    const profileSaveBtn = e.target.closest('[data-profile-save]');
 
+    if (profileSaveBtn) {
+      const id = profileSaveBtn.dataset.profileSave;
+      const select = document.querySelector(`[data-profile-role="${id}"]`);
+      if (!select) return;
+      const newRole = select.value;
+      (async () => {
+        try {
+          const { error } = await supabaseClient.rpc('epsilon_set_role', { target: id, new_role: newRole });
+          if (error) { console.error(error); showToast('Не удалось выдать роль: ' + (error.message || 'ошибка')); return; }
+          await loadCloudProfiles();
+          renderRightsList();
+          showToast('Роль обновлена: ' + (cloudProfileList.find((p) => p.id === id)?.nick || id));
+        } catch (err) { console.error(err); }
+      })();
+      return;
+    }
     if (rightsSaveBtn) {
       const id = rightsSaveBtn.dataset.rightsSave;
       const m = (db.members || []).find((x) => x.id === id);
@@ -745,7 +1204,21 @@
     if (approveBtn) {
       const id = approveBtn.dataset.approveApplication;
       const a = (db.applications || []).find((x) => x.id === id);
-      if (a) { a.status = 'accepted'; addJournal('application.approve', `Заявка одобрена: ${a.nick}`); renderAdminApplications(); showToast(`Заявка ${a.nick} одобрена`); }
+      if (a) {
+        a.status = 'accepted';
+        if (cloudEnabled) {
+          supabaseClient.from('epsilon_applications').update({ status: 'accepted' }).eq('id', id).then(({ error }) => {
+            if (error) { console.error(error); showToast('Не удалось обновить статус заявки'); return; }
+            addJournal('application.approve', `Заявка одобрена: ${a.nick}`);
+            renderAdminApplications();
+            showToast(`Заявка ${a.nick} одобрена`);
+          });
+        } else {
+          addJournal('application.approve', `Заявка одобрена: ${a.nick}`);
+          renderAdminApplications();
+          showToast(`Заявка ${a.nick} одобрена`);
+        }
+      }
       return;
     }
     if (delApplicationBtn) {
@@ -753,8 +1226,15 @@
       const a = (db.applications || []).find((x) => x.id === id);
       db.applications = (db.applications || []).filter((x) => x.id !== id);
       saveDB();
-      addJournal('application.del', `Заявка удалена: ${a ? a.nick : id}`);
-      renderAdminApplications();
+      if (cloudEnabled) {
+        supabaseClient.from('epsilon_applications').delete().eq('id', id).then(() => {
+          addJournal('application.del', `Заявка удалена: ${a ? a.nick : id}`);
+          renderAdminApplications();
+        }).catch(() => {});
+      } else {
+        addJournal('application.del', `Заявка удалена: ${a ? a.nick : id}`);
+        renderAdminApplications();
+      }
       return;
     }
     if (delAchievementBtn) {
@@ -821,8 +1301,7 @@
       });
     });
   };
-  bindScroll('.site-nav a[href^="#"]');
-  bindScroll('.brand');
+  bindScroll('[data-scroll]');
 
   /* ---------- Фильтры клана ---------- */
   const applyClanFilter = (value) => {
@@ -838,6 +1317,11 @@
   applyClanFilter('all');
 
   /* ---------- Инициализация ---------- */
+  const restoreApplicationState = () => {
+    const saved = readJSON(APPLICATION_STORAGE_KEY, null);
+    if (saved && saved.nick) showApplicationSuccess(saved);
+  };
+
   const init = () => {
     renderHeroNews();
     renderClanList();
@@ -858,6 +1342,31 @@
     renderJournal();
     renderRightsList();
     applyAdminAccess();
+    restoreApplicationState();
+    if (!cloudEnabled) updateJoinAccess();
+    if (cloudEnabled) {
+      mountAccountLink();
+      const bootstrapCloud = async () => {
+        try {
+          const { data } = await supabaseClient.auth.getSession();
+          if (data && data.session) await applyCloudSession(data.session);
+          await loadCloudState();
+          if (getAdminSession()) { await loadCloudProfiles(); await loadCloudApplications(); }
+        } catch (err) { console.error(err); }
+      };
+      bootstrapCloud();
+      supabaseClient.auth.onAuthStateChange((event, session) => {
+        if (session) applyCloudSession(session);
+        else {
+          cloudUser = null;
+          cloudProfile = null;
+          cloudProfileList = [];
+          updateAccountLink();
+          applyAdminAccess();
+          updateJoinAccess();
+        }
+      });
+    }
   };
 
   init();

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Соревнования — EPSILON</title>
+  <meta name="description" content="Внутренние турниры клана EPSILON: призовые места, награды и результаты соревнований.">
+  <meta name="theme-color" content="#18192E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9B%8F%3C/text%3E%3C/svg%3E">
+  <script src="supabase-config.js?v=1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="styles.css?v=4">
+</head>
+<body>
+  <div class="space" aria-hidden="true">
+    <div class="stars stars-1"></div>
+    <div class="stars stars-2"></div>
+    <div class="nebula"></div>
+  </div>
+
+  <header class="site-header" id="top">
+    <a class="brand" href="index.html">
+      <span class="brand__mark">E</span>
+      <span class="brand__text">EPSILON</span>
+    </a>
+    <nav class="site-nav" aria-label="Основная навигация">
+      <a href="index.html">Главная</a>
+      <a href="index.html#clan">Клан</a>
+      <a href="stats.html">Статистика</a>
+      <a href="competitions.html" class="is-active" aria-current="page">Соревнования</a>
+      <a href="join.html">Вступление</a>
+      <a href="news.html">Новости</a>
+      <a href="extras.html">Дополнения</a>
+      <a href="admin.html" class="nav-admin">Панель управления</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn btn--primary btn--small" href="join.html">Подать заявку</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <span class="eyebrow">Соревнования</span>
+        <h1>Турниры EPSILON</h1>
+        <p class="lead">Призовые и результаты внутренних соревнований клана. Участие — для всех участников состава.</p>
+      </div>
+    </section>
+
+    <section class="page-section">
+      <div class="container">
+        <div class="grid grid--3" id="prizes-grid">
+          <article class="card prize reveal">
+            <span class="prize__place">1</span>
+            <h3>1 место</h3>
+            <p class="prize__value">5 000 000 монет</p>
+            <p class="prize__text">Текущий лидер клана.</p>
+          </article>
+          <article class="card prize reveal">
+            <span class="prize__place">2</span>
+            <h3>2 место</h3>
+            <p class="prize__value">3 000 000 монет</p>
+            <p class="prize__text">Следующая цель.</p>
+          </article>
+          <article class="card prize reveal">
+            <span class="prize__place">3</span>
+            <h3>3 место</h3>
+            <p class="prize__value">1 000 000 монет</p>
+            <p class="prize__text">Текущая позиция EPSILON.</p>
+          </article>
+        </div>
+
+        <div class="card admin-card" style="margin-top: 30px;">
+          <h3>Результаты турниров</h3>
+          <p class="admin-card__hint">Актуальные турниры, запланированные события и завершённые соревнования клана.</p>
+          <div class="admin-list" id="competitions-list"></div>
+        </div>
+
+        <div class="join-note">
+          <div class="join-note__icon">✦</div>
+          <div>
+            <b>Хочешь участвовать?</b>
+            <p>Соревнования доступны участникам клана. Подай заявку на вступление — после отправки откроется Discord-сервер с расписанием турниров.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>EPSILON © 2026</span>
+    <span>MagicWorld · Minecraft</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js?v=4"></script>
+</body>
+</html>

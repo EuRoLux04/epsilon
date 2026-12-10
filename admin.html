@@ -8,7 +8,9 @@
   <meta name="theme-color" content="#0A1430">
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9B%8F%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <script src="supabase-config.js?v=1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
   <div class="space" aria-hidden="true">
@@ -22,13 +24,18 @@
       <span class="brand__mark">E</span>
       <span class="brand__text">EPSILON</span>
     </a>
-    <nav class="site-nav" aria-label="Навигация панели">
-      <a href="index.html">На сайт</a>
-      <a href="admin.html" class="nav-admin">Панель управления</a>
+    <nav class="site-nav" aria-label="Основная навигация">
+      <a href="index.html">Главная</a>
+      <a href="index.html#clan">Клан</a>
+      <a href="stats.html">Статистика</a>
+      <a href="competitions.html">Соревнования</a>
+      <a href="join.html">Вступление</a>
+      <a href="news.html">Новости</a>
+      <a href="extras.html">Дополнения</a>
+      <a href="admin.html" class="nav-admin is-active" aria-current="page">Панель управления</a>
     </nav>
     <div class="header-actions">
-      <a class="btn btn--ghost btn--small" href="https://discord.gg/CZKrxnHGH" target="_blank" rel="noopener">Discord</a>
-      <a class="btn btn--primary btn--small" href="index.html">На главную</a>
+      <a class="btn btn--primary btn--small" href="join.html">Подать заявку</a>
     </div>
   </header>
 
@@ -56,6 +63,10 @@
           <div class="admin-actions">
             <button class="btn btn--ghost btn--small" id="admin-logout" type="button" hidden>Выйти из панели</button>
             <a class="btn btn--ghost btn--small" href="index.html">Вернуться на сайт</a>
+          </div>
+          <div id="admin-cloud-gate" class="admin-card__hint">
+            <p>Вход в панель — только через аккаунт с ролью Глава, Заместитель или Модератор.</p>
+            <a class="btn btn--primary btn--small" href="auth.html?next=admin.html">Войти или зарегистрироваться</a>
           </div>
           <p class="admin-card__hint" id="admin-auth-state">Статус: без авторизации · доступ есть только у главы, заместителя и модератора</p>
           <div class="admin-list" id="admin-journal"></div>
@@ -202,6 +213,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=3"></script>
+  <script src="script.js?v=4"></script>
 </body>
 </html>
