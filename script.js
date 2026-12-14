@@ -429,6 +429,48 @@
       || '<p class="admin-empty">Достижений пока нет.</p>';
   };
 
+
+  const renderAdminWipes = () => {
+    const box = document.getElementById('epsilon-admin-wipes');
+    if (!box) return;
+    box.innerHTML = (db.wipes || []).map((w) => `
+      <div class="admin-item">
+        <span class="admin-item__main">${formatDate(w.date)} — ${escapeHtml(w.left || '')}</span>
+        <span class="admin-item__ach">${escapeHtml(w.reason || '')}</span>
+        <span class="admin-actions">
+          <button class="btn btn--ghost btn--small" type="button" data-edit-wipe="${w.id}">Изменить</button>
+          <button class="btn btn--ghost btn--small" type="button" data-del-wipe="${w.id}">Удалить</button>
+        </span>
+      </div>`).join('') || '<p class="admin-empty">Вайпов нет.</p>';
+  };
+
+  const renderAdminDiplomacy = () => {
+    const box = document.getElementById('epsilon-admin-diplomacy');
+    if (!box) return;
+    box.innerHTML = (db.diplomacy || []).map((d) => `
+      <div class="admin-item">
+        <span class="admin-item__main">${escapeHtml(d.clan)}</span>
+        <span class="admin-item__ach">${escapeHtml(d.status || '')}</span>
+        <span class="admin-actions">
+          <button class="btn btn--ghost btn--small" type="button" data-edit-diplomacy="${d.id}">Изменить</button>
+          <button class="btn btn--ghost btn--small" type="button" data-del-diplomacy="${d.id}">Удалить</button>
+        </span>
+      </div>`).join('') || '<p class="admin-empty">Записей дипломатии нет.</p>';
+  };
+
+  const renderAdminHonor = () => {
+    const box = document.getElementById('epsilon-admin-honor');
+    if (!box) return;
+    box.innerHTML = (db.honor || []).map((h) => `
+      <div class="admin-item">
+        <span class="admin-item__main">${escapeHtml(h.nick)}</span>
+        <span class="admin-item__ach">${escapeHtml(h.text || '')}</span>
+        <span class="admin-actions">
+          <button class="btn btn--ghost btn--small" type="button" data-edit-honor="${h.id}">Изменить</button>
+          <button class="btn btn--ghost btn--small" type="button" data-del-honor="${h.id}">Удалить</button>
+        </span>
+      </div>`).join('') || '<p class="admin-empty">Записей нет.</p>';
+  };
   const renderAdminHistory = () => {
     const box = document.getElementById('admin-history');
     if (!box) return;
@@ -437,6 +479,7 @@
         <span class="admin-item__main">${formatDate(h.date)} · Уровень ${h.level}</span>
         <span class="admin-item__ach">${fmt(h.exp)} XP · ${escapeHtml(h.note || '')}</span>
         <span class="admin-actions">
+          <button class="btn btn--ghost btn--small" type="button" data-edit-history="${h.id}">Изменить</button>
           <button class="btn btn--ghost btn--small" type="button" data-del-history="${h.id}">Удалить</button>
         </span>
       </div>`).join('')
@@ -500,6 +543,9 @@
     renderAdminApplications();
     renderAdminAchievements();
     renderAdminHistory();
+    renderAdminWipes();
+    renderAdminDiplomacy();
+    renderAdminHonor();
     renderJournal();
     renderRightsList();
     applyAdminAccess();
@@ -734,15 +780,18 @@
     const s = getAdminSession();
     const allowed = Boolean(s) && ADMIN_ROLES.includes(s.role);
     const isHeadOrDeputy = allowed && (s.role === 'head' || s.role === 'deputy');
-    toggleAdminCard('admin-clan-card', isHeadOrDeputy);
-    toggleAdminCard('admin-stats-card', isHeadOrDeputy);
-    toggleAdminCard('admin-achievements-card', isHeadOrDeputy);
-    toggleAdminCard('admin-history-card', isHeadOrDeputy);
-    toggleAdminCard('admin-rights-card', isHeadOrDeputy);
+    toggleAdminCard('admin-clan-card', allowed);
+    toggleAdminCard('admin-stats-card', allowed);
+    toggleAdminCard('admin-achievements-card', allowed);
+    toggleAdminCard('admin-history-card', allowed);
+    toggleAdminCard('admin-rights-card', allowed);
     toggleAdminCard('admin-members-card', allowed);
     toggleAdminCard('admin-competitions-card', allowed);
     toggleAdminCard('admin-news-card', allowed);
     toggleAdminCard('admin-applications-card', allowed);
+    toggleAdminCard('admin-wipes-card', allowed);
+    toggleAdminCard('admin-diplomacy-card', allowed);
+    toggleAdminCard('admin-honor-card', allowed);
     const authForm = document.getElementById('admin-auth-form');
     const cloudGate = document.getElementById('admin-cloud-gate');
     const logout = document.getElementById('admin-logout');
@@ -936,6 +985,79 @@
     showToast('Достижение добавлено');
   });
 
+
+  on('admin-refresh-profiles', 'click', async () => {
+    if (!cloudEnabled) { showToast('Облачный режим не включен'); return; }
+    await loadCloudProfiles();
+    renderRightsList();
+    showToast('Список аккаунтов обновлён');
+  });
+
+  /* ---------- Админка: вайпы ---------- */
+  let editingWipeId = null;
+  on('admin-wipe-form', 'submit', (e) => {
+    e.preventDefault();
+    const date = document.getElementById('wipe-date').value || new Date().toISOString().slice(0,10);
+    const left = document.getElementById('wipe-left').value.trim();
+    const reason = document.getElementById('wipe-reason').value.trim();
+    if (editingWipeId) {
+      const w = (db.wipes || []).find(x => x.id === editingWipeId);
+      if (w) { w.date = date; w.left = left; w.reason = reason; }
+      editingWipeId = null;
+    } else {
+      db.wipes = db.wipes || [];
+      db.wipes.unshift({ id: `w${Date.now().toString(36)}`, date, left, reason });
+    }
+    saveDB();
+    addJournal('wipe.save', `Сохранён вайп: ${date}`);
+    const form = document.getElementById('admin-wipe-form'); if (form) form.reset();
+    renderWipeList(); renderAdminWipes();
+    showToast('Вайп сохранён');
+  });
+
+  /* ---------- Админка: дипломатия ---------- */
+  let editingDiplomacyId = null;
+  on('admin-diplomacy-form', 'submit', (e) => {
+    e.preventDefault();
+    const clan = document.getElementById('diplomacy-clan').value.trim();
+    const status = document.getElementById('diplomacy-status').value.trim();
+    if (!clan) { showToast('Введите название клана'); return; }
+    if (editingDiplomacyId) {
+      const d = (db.diplomacy || []).find(x => x.id === editingDiplomacyId);
+      if (d) { d.clan = clan; d.status = status; }
+      editingDiplomacyId = null;
+    } else {
+      db.diplomacy = db.diplomacy || [];
+      db.diplomacy.push({ id: `d${Date.now().toString(36)}`, clan, status });
+    }
+    saveDB();
+    addJournal('diplomacy.save', `Сохранена дипломатия: ${clan}`);
+    const form = document.getElementById('admin-diplomacy-form'); if (form) form.reset();
+    renderDiplomacyList(); renderAdminDiplomacy();
+    showToast('Дипломатия сохранена');
+  });
+
+  /* ---------- Админка: доска почёта ---------- */
+  let editingHonorId = null;
+  on('admin-honor-form', 'submit', (e) => {
+    e.preventDefault();
+    const nick = document.getElementById('honor-nick').value.trim();
+    const text = document.getElementById('honor-text').value.trim();
+    if (!nick) { showToast('Введите ник'); return; }
+    if (editingHonorId) {
+      const h = (db.honor || []).find(x => x.id === editingHonorId);
+      if (h) { h.nick = nick; h.text = text; }
+      editingHonorId = null;
+    } else {
+      db.honor = db.honor || [];
+      db.honor.push({ id: `hn${Date.now().toString(36)}`, nick, text });
+    }
+    saveDB();
+    addJournal('honor.save', `Сохранена запись доски почёта: ${nick}`);
+    const form = document.getElementById('admin-honor-form'); if (form) form.reset();
+    renderHonorList(); renderAdminHonor();
+    showToast('Запись сохранена');
+  });
   /* ---------- Админка: история ---------- */
   on('admin-history-form', 'submit', (e) => {
     e.preventDefault();
@@ -1114,12 +1236,21 @@
     const rightsSaveBtn = e.target.closest('[data-rights-save]');
     const editCompBtn = e.target.closest('[data-edit-comp]');
     const delCompBtn = e.target.closest('[data-del-comp]');
+    const editNewsBtn = e.target.closest('[data-edit-news]');
     const delNewsBtn = e.target.closest('[data-del-news]');
     const approveBtn = e.target.closest('[data-approve-application]');
     const delApplicationBtn = e.target.closest('[data-del-application]');
+    const editAchievementBtn = e.target.closest('[data-edit-achievement]');
     const delAchievementBtn = e.target.closest('[data-del-achievement]');
+    const editHistoryBtn = e.target.closest('[data-edit-history]');
     const delHistoryBtn = e.target.closest('[data-del-history]');
     const profileSaveBtn = e.target.closest('[data-profile-save]');
+    const editWipeBtn = e.target.closest('[data-edit-wipe]');
+    const delWipeBtn = e.target.closest('[data-del-wipe]');
+    const editDipBtn = e.target.closest('[data-edit-diplomacy]');
+    const delDipBtn = e.target.closest('[data-del-diplomacy]');
+    const editHonorBtn = e.target.closest('[data-edit-honor]');
+    const delHonorBtn = e.target.closest('[data-del-honor]');
 
     if (profileSaveBtn) {
       const id = profileSaveBtn.dataset.profileSave;
@@ -1268,6 +1399,47 @@
       renderAdminHistory();
       return;
     }
+    if (editWipeBtn) {
+      const w = (db.wipes || []).find(x => x.id === editWipeBtn.dataset.editWipe);
+      if (!w) return;
+      editingWipeId = w.id;
+      const d=document.getElementById('wipe-date'); if(d) d.value = w.date || '';
+      const l=document.getElementById('wipe-left'); if(l) l.value = w.left || '';
+      const r=document.getElementById('wipe-reason'); if(r) r.value = w.reason || '';
+      showToast('Редактирование вайпа');
+      return;
+    }
+    if (delWipeBtn) {
+      db.wipes = (db.wipes || []).filter(x => x.id !== delWipeBtn.dataset.delWipe);
+      saveDB(); renderWipeList(); renderAdminWipes(); showToast('Вайп удалён'); return;
+    }
+    if (editDipBtn) {
+      const d = (db.diplomacy || []).find(x => x.id === editDipBtn.dataset.editDiplomacy);
+      if (!d) return;
+      editingDiplomacyId = d.id;
+      const c=document.getElementById('diplomacy-clan'); if(c) c.value = d.clan || '';
+      const s=document.getElementById('diplomacy-status'); if(s) s.value = d.status || '';
+      showToast('Редактирование дипломатии');
+      return;
+    }
+    if (delDipBtn) {
+      db.diplomacy = (db.diplomacy || []).filter(x => x.id !== delDipBtn.dataset.delDiplomacy);
+      saveDB(); renderDiplomacyList(); renderAdminDiplomacy(); showToast('Запись удалена'); return;
+    }
+    if (editHonorBtn) {
+      const h = (db.honor || []).find(x => x.id === editHonorBtn.dataset.editHonor);
+      if (!h) return;
+      editingHonorId = h.id;
+      const n=document.getElementById('honor-nick'); if(n) n.value = h.nick || '';
+      const tx=document.getElementById('honor-text'); if(tx) tx.value = h.text || '';
+      showToast('Редактирование записи доски почёта');
+      return;
+    }
+    if (delHonorBtn) {
+      db.honor = (db.honor || []).filter(x => x.id !== delHonorBtn.dataset.delHonor);
+      saveDB(); renderHonorList(); renderAdminHonor(); showToast('Запись удалена'); return;
+    }
+
   });
 
   /* ---------- Анимации: reveal / counters ---------- */

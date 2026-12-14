@@ -80,8 +80,11 @@
 
         <div class="admin-grid" id="bleach-admin">
           <div class="card admin-card" id="admin-rights-card" hidden>
-            <h3>Выдача прав</h3>
-            <p class="admin-card__hint">Глава может выдать любую роль, заместитель — любую кроме главы, модератор — только модератора или участника.</p>
+            <h3>Роли зарегистрированных пользователей</h3>
+            <p class="admin-card__hint">Здесь аккаунты, которые зарегистрировались на сайте. Выберите роль и нажмите «Сохранить». Глава/разработчик могут назначать любые роли, заместитель — кроме главы и разработчика.</p>
+            <div class="admin-actions" style="margin-bottom:10px;">
+              <button class="btn btn--ghost btn--small" id="admin-refresh-profiles" type="button">Обновить список</button>
+            </div>
             <div class="admin-list" id="admin-rights-list"></div>
           </div>
 
@@ -194,6 +197,46 @@
             </form>
           </div>
 
+
+          <div class="card admin-card" id="admin-wipes-card" hidden>
+            <h3>Вайпы</h3>
+            <form class="admin-form" id="admin-wipe-form">
+              <input id="wipe-editing-id" type="hidden" value="" />
+              <div class="form-grid">
+                <label class="admin-field"><span>Дата</span><input id="wipe-date" type="date" /></label>
+                <label class="admin-field"><span>Кто ушёл / потери</span><input id="wipe-left" type="text" placeholder="Например: 2 участника" /></label>
+              </div>
+              <label class="admin-field"><span>Причина</span><textarea id="wipe-reason" rows="2" placeholder="Причина вайпа"></textarea></label>
+              <button class="btn btn--primary btn--small" type="submit">Добавить / сохранить вайп</button>
+              <div class="admin-list" id="epsilon-admin-wipes"></div>
+            </form>
+          </div>
+
+          <div class="card admin-card" id="admin-diplomacy-card" hidden>
+            <h3>Дипломатия</h3>
+            <form class="admin-form" id="admin-diplomacy-form">
+              <input id="diplomacy-editing-id" type="hidden" value="" />
+              <div class="form-grid">
+                <label class="admin-field"><span>Клан</span><input id="diplomacy-clan" type="text" placeholder="Название клана" /></label>
+                <label class="admin-field"><span>Статус</span><input id="diplomacy-status" type="text" placeholder="Союз / Нейтралитет / Конфликт" /></label>
+              </div>
+              <button class="btn btn--primary btn--small" type="submit">Добавить / сохранить</button>
+              <div class="admin-list" id="epsilon-admin-diplomacy"></div>
+            </form>
+          </div>
+
+          <div class="card admin-card" id="admin-honor-card" hidden>
+            <h3>Доска почёта</h3>
+            <form class="admin-form" id="admin-honor-form">
+              <input id="honor-editing-id" type="hidden" value="" />
+              <div class="form-grid">
+                <label class="admin-field"><span>Ник</span><input id="honor-nick" type="text" placeholder="Ник" /></label>
+                <label class="admin-field"><span>За что</span><input id="honor-text" type="text" placeholder="Вклад / заслуга" /></label>
+              </div>
+              <button class="btn btn--primary btn--small" type="submit">Добавить / сохранить</button>
+              <div class="admin-list" id="epsilon-admin-honor"></div>
+            </form>
+          </div>
           <div class="card admin-card" id="admin-history-card" hidden>
             <h3>История изменений</h3>
             <form class="admin-form" id="admin-history-form">
