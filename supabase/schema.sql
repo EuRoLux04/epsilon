@@ -12,7 +12,7 @@ create table if not exists public.epsilon_profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   nick text not null,
   role text not null default 'member'
-    check (role in ('head', 'deputy', 'moderator', 'member')),
+    check (role in ('head', 'deputy', 'developer', 'moderator', 'member')),
   created_at timestamptz not null default now()
 );
 
@@ -38,7 +38,7 @@ language sql stable security definer
 set search_path = public
 as $$
   select coalesce(
-    (select role in ('head', 'deputy', 'moderator')
+    (select role in ('head', 'deputy', 'developer')
        from public.epsilon_profiles where id = auth.uid()),
     false
   );
@@ -93,7 +93,7 @@ begin
     raise exception 'Нет доступа';
   end if;
 
-  if new_role not in ('head', 'deputy', 'moderator', 'member') then
+  if new_role not in ('head', 'deputy', 'developer', 'moderator', 'member') then
     raise exception 'Неизвестная роль';
   end if;
 
@@ -101,10 +101,10 @@ begin
     raise exception 'Нельзя изменить собственную роль';
   end if;
 
-  if actor_role = 'head' then
+  if actor_role in ('head', 'developer') then
     update public.epsilon_profiles set role = new_role where id = target;
   elsif actor_role = 'deputy' then
-    if new_role = 'head' then
+    if new_role in ('head', 'developer') then
       raise exception 'Заместитель не может назначить главу';
     end if;
     update public.epsilon_profiles set role = new_role where id = target;
@@ -133,7 +133,7 @@ declare
 begin
   actor_role := public.epsilon_role();
 
-  if actor_role = 'deputy' and new.rank = 'head' then
+  if actor_role = 'deputy' and new.rank in ('head', 'developer') then
     raise exception 'Заместитель не может назначить главу';
   end if;
 
@@ -170,7 +170,7 @@ create table if not exists public.epsilon_members (
   nick text not null,
   real_name text,
   rank text not null default 'member'
-    check (rank in ('head', 'deputy', 'moderator', 'member')),
+    check (rank in ('head', 'deputy', 'developer', 'moderator', 'member')),
   is_leader boolean not null default false,
   achievements text[] not null default '{}',
   note text,
@@ -384,15 +384,9 @@ insert into public.epsilon_clan (id) values (1)
 on conflict (id) do nothing;
 
 insert into public.epsilon_members (id, nick, real_name, rank, is_leader, achievements, note) values
-  ('m1', 'EuRoLux_',       'Алексей', 'head',      true,  '{"Топ-3 MagicWorld"}', null),
-  ('m2', 'Netwy',          'Рома',    'deputy',    true,  '{}', null),
-  ('m3', '123444rttt',     'Виталя',  'moderator', false, '{}', null),
-  ('m4', 'lalapoko',       'Артур',   'member',    false, '{}', null),
-  ('m5', 'ТЫКВА',          'Богдан',  'member',    false, '{}', null),
-  ('m6', 'lynatik',        null,      'member',    false, '{}', null),
-  ('m7', 'Its_mail<3',     null,      'member',    false, '{}', null),
-  ('m8', 'Lavv1x',         'Андрей',  'member',    false, '{}', null),
-  ('m9', 'Konstant_Gamer', 'Слава',   'member',    false, '{}', 'Состав сервера')
+  ('m1', 'kv1nsi', 'kv1nsi', 'head', true, '{"Глава клана"}', null),
+  ('m2', 'Alsu', 'Alsu', 'deputy', true, '{}', null),
+  ('m3', 'EuRoLux_', 'Алексей', 'developer', true, '{"Разработчик сайта"}', null)
 on conflict (id) do nothing;
 
 insert into public.epsilon_competitions (id, name, place, prize, status, result) values
@@ -437,5 +431,9 @@ grant all on all tables in schema public to authenticated;
 
 -- ------------------------------------------------------------
 -- 7. После регистрации главы выполните (подставьте свой ник):
--- update public.epsilon_profiles set role = 'head' where lower(nick) = lower('EuRoLux_');
+-- Назначить роли руководства (выполнить после регистрации аккаунтов):
+update public.epsilon_profiles set role = 'member' where role = 'head' and lower(nick) <> lower('kv1nsi');
+update public.epsilon_profiles set role = 'head' where lower(nick) = lower('kv1nsi');
+update public.epsilon_profiles set role = 'deputy' where lower(nick) = lower('Alsu');
+update public.epsilon_profiles set role = 'developer' where lower(nick) in (lower('EuRoLux_'), lower('EuRoLux-Dev'));
 -- ------------------------------------------------------------

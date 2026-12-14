@@ -12,7 +12,7 @@
   const ADMIN_SESSION_KEY = 'bleach_admin_session';
   const ADMIN_ACCESS_CODE = 'bleach-admin';
   const APPLICATION_STORAGE_KEY = 'bleach_join_application_v1';
-  const DISCORD_INVITE = 'https://discord.gg/CZKrxnHGH';
+  const DISCORD_INVITE = 'https://discord.gg/EG3N5yzGGe';
 
   /* ---------- Облако Supabase ---------- */
   const SUPABASE_URL = String(window.SUPABASE_URL || '').trim();
@@ -136,9 +136,30 @@
   /* ---------- Роли админки и права ---------- */
   const ADMIN_ROLES = ['head', 'deputy', 'developer'];
   const ROLE_LABELS = { head: 'Глава', deputy: 'Заместитель', developer: 'Разработчик', member: 'Участник' };
+  const TRUSTED_ADMIN_NICKS = {
+    kv1nsi: 'head',
+    alsu: 'deputy',
+    eurolux_: 'developer',
+    'eurolux-dev': 'developer'
+  };
+  const trustedRoleForProfile = (profile) => {
+    if (!profile) return null;
+    const nick = String(profile.nick || '').trim().toLowerCase();
+    if (TRUSTED_ADMIN_NICKS[nick]) return TRUSTED_ADMIN_NICKS[nick];
+    const email = String((cloudUser && cloudUser.email) || '').trim().toLowerCase();
+    if (email === 'kv1nsi@bleach.gg') return 'head';
+    if (email === 'alsu@bleach.gg') return 'deputy';
+    if (email === 'eurolux_@bleach.gg' || email === 'eurolux.dev@bleach.gg' || email === 'eurolux_@epsilon.gg') return 'developer';
+    return null;
+  };
+  const effectiveProfileRole = (profile) => {
+    if (!profile) return null;
+    if (ADMIN_ROLES.includes(profile.role)) return profile.role;
+    return trustedRoleForProfile(profile);
+  };
   const canAssignRole = (actorRole, targetRank) => {
-    if (actorRole === 'head') return true;
-    if (actorRole === 'deputy') return targetRank !== 'head';
+    if (actorRole === 'head' || actorRole === 'developer') return true;
+    if (actorRole === 'deputy') return targetRank !== 'head' && targetRank !== 'developer';
     return false;
   };
   const on = (id, evt, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(evt, fn); };
@@ -147,7 +168,8 @@
   const saveAdminSession = (s) => { try { if (s) localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(ADMIN_SESSION_KEY); } catch (e) { console.error(e); } };
   const getAdminSession = () => {
     if (cloudEnabled) {
-      return cloudProfile && ADMIN_ROLES.includes(cloudProfile.role) ? { role: cloudProfile.role, code: 'cloud' } : null;
+      const role = effectiveProfileRole(cloudProfile);
+      return role ? { role, code: 'cloud' } : null;
     }
     return adminSession && adminSession.code === ADMIN_ACCESS_CODE ? adminSession : null;
   };
@@ -679,10 +701,10 @@
         return `
           <div class="admin-item">
             <span class="admin-item__main">${escapeHtml(p.nick)}${isSelf ? ' · это вы' : ''}</span>
-            <span class="admin-item__ach">${escapeHtml(ROLE_LABELS[p.role] || 'Участник')}</span>
+            <span class="admin-item__ach">${escapeHtml(ROLE_LABELS[effectiveProfileRole(p) || p.role] || 'Участник')}</span>
             <span class="admin-actions">
               <select class="admin-select" data-profile-role="${p.id}" ${isSelf ? 'disabled' : ''}>
-                ${RANKS.map((r) => `<option value="${r.key}" ${r.key === p.role ? 'selected' : ''} ${canAssignRole(actor, r.key) ? '' : 'disabled'}>${r.label}</option>`).join('')}
+                ${RANKS.map((r) => `<option value="${r.key}" ${r.key === (effectiveProfileRole(p) || p.role) ? 'selected' : ''} ${canAssignRole(actor, r.key) ? '' : 'disabled'}>${r.label}</option>`).join('')}
               </select>
               <button class="btn btn--ghost btn--small" type="button" data-profile-save="${p.id}" ${isSelf ? 'disabled' : ''}>Выдать</button>
             </span>
