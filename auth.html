@@ -1,10 +1,10 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Вход или регистрация — EPSILON</title>
-  <meta name="description" content="Регистрация и вход аккаунта EPSILON. После регистрации открывается обязательная анкета на вступление.">
+  <title>Вход или регистрация — Bleach</title>
+  <meta name="description" content="Регистрация и вход в аккаунт Bleach. После регистрации открывается обязательная заявка на вступление.">
   <meta name="theme-color" content="#18192E">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9B%8F%3C/text%3E%3C/svg%3E">
   <script src="supabase-config.js?v=1"></script>
@@ -20,8 +20,8 @@
 
   <header class="site-header" id="top">
     <a class="brand" href="index.html">
-      <span class="brand__mark">E</span>
-      <span class="brand__text">EPSILON</span>
+      <span class="brand__mark">B</span>
+      <span class="brand__text">Bleach</span>
     </a>
     <nav class="site-nav" aria-label="Основная навигация">
       <a href="index.html">Главная</a>
@@ -34,80 +34,56 @@
       <a href="admin.html" class="nav-admin">Панель управления</a>
     </nav>
     <div class="header-actions">
-      <a class="btn btn--primary btn--small" href="join.html">Вступление</a>
+      <a class="btn btn--primary btn--small" href="join.html">Подать заявку</a>
     </div>
   </header>
 
   <main>
-    <section class="page-hero">
+    <section class="section section--first" id="auth">
       <div class="container">
         <span class="eyebrow">Аккаунт</span>
-        <h1>Вход или регистрация</h1>
-        <p class="lead">Регистрация обязательна: аккаунт создаётся автоматически, первый зарегистрированный аккаунт становится главой клана.</p>
-      </div>
-    </section>
+        <h1>Вход и регистрация</h1>
+        <p class="lead">Создай аккаунт, чтобы подать заявку в клан Bleach. После входа анкета откроется на странице «Вступление».</p>
 
-    <section class="page-section">
-      <div class="container">
-        <div class="join-intro">
-          <article class="card feature reveal">
-            <span class="feature__num">01</span>
-            <div class="feature__icon">✦</div>
-            <h3>Вход</h3>
-            <p class="feature__text">Email и пароль от вашего аккаунта. Если аккаунт уже создан, вход займёт пару секунд.</p>
-          </article>
-          <article class="card feature reveal">
-            <span class="feature__num">02</span>
-            <div class="feature__icon">◈</div>
-            <h3>Регистрация</h3>
-            <p class="feature__text">Укажите email, пароль и игровой ник. Ник используется в анкете на вступление.</p>
-          </article>
-        </div>
-
-        <div class="card apply-form auth-card">
-          <div class="apply-form__head">
-            <span class="eyebrow">Аккаунт</span>
-            <h3>Вход или регистрация</h3>
-            <p>После входа вы сможете отправить обязательную анкету на вступление.</p>
-          </div>
-
+        <div class="admin-grid">
           <form class="card apply-form" id="auth-form" novalidate>
-            <div class="apply-section">
-              <label class="apply-question">
-                <span>Email</span>
-                <input id="auth-email" type="email" placeholder="you@example.com" required>
-              </label>
-              <label class="apply-question">
-                <span>Пароль</span>
-                <input id="auth-password" type="password" placeholder="••••••••" required>
-              </label>
-              <label class="apply-question" id="auth-nick-field" style="display:none;">
-                <span>Игровой ник</span>
-                <input id="auth-nick" type="text" placeholder="Твой ник в Minecraft" minlength="3" maxlength="32">
-              </label>
-            </div>
-            <div class="apply-actions">
+            <label class="apply-question">
+              <span>Email</span>
+              <input id="auth-email" type="email" placeholder="you@example.com" required>
+            </label>
+            <label class="apply-question">
+              <span>Пароль</span>
+              <input id="auth-password" type="password" placeholder="Минимум 6 символов" minlength="6" required>
+            </label>
+            <label class="apply-question" id="auth-nick-field" style="display:none;">
+              <span>Игровой ник</span>
+              <input id="auth-nick" type="text" placeholder="Твой ник" minlength="3" maxlength="32">
+            </label>
+            <div class="apply-submit">
               <button class="btn btn--primary" type="submit" id="auth-submit">Войти</button>
             </div>
           </form>
 
-          <div class="auth-switch">
-            <button class="btn btn--ghost btn--small" type="button" id="auth-switch-login">Вход</button>
-            <button class="btn btn--ghost btn--small" type="button" id="auth-switch-register">Регистрация</button>
+          <div class="card admin-card">
+            <h3>Регистрация</h3>
+            <p class="admin-card__hint">Нет аккаунта? Зарегистрируйся — ник понадобится для заявки и профиля.</p>
+            <div class="admin-actions">
+              <button class="btn btn--ghost btn--small" type="button" id="auth-switch-login">Вход</button>
+              <button class="btn btn--ghost btn--small" type="button" id="auth-switch-register">Регистрация</button>
+            </div>
+            <p id="auth-status" class="auth-status"></p>
           </div>
-          <p id="auth-status" class="auth-status"></p>
         </div>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <span>EPSILON © 2026</span>
-    <span>MagicWorld · Minecraft</span>
+    <span>Bleach © 2026</span>
+    <span>ANBU</span>
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
   <script src="script.js?v=4"></script>
 </body>
 </html>

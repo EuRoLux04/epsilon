@@ -1,17 +1,17 @@
 ﻿/* ============================================================
-   EPSILON — клан MagicWorld / Minecraft Esports
-   • SPA: все разделы на одной странице
+   Bleach — сайт клана
+   • Многостраничный сайт
    • Данные клана, новости, заявки, история — localStorage (демо-режим)
    • Админка: защита паролем, роли, журнал действий
-   • Discord / Supabase / MagicWorld API — точки интеграции без фейков
+   • Discord / Supabase — точки интеграции
    ============================================================ */
 (() => {
   'use strict';
 
-  const DB_KEY = 'epsilon_site_db_v4';
-  const ADMIN_SESSION_KEY = 'epsilon_admin_session';
-  const ADMIN_ACCESS_CODE = 'epsilon-admin';
-  const APPLICATION_STORAGE_KEY = 'epsilon_join_application_v1';
+  const DB_KEY = 'bleach_site_db_v1';
+  const ADMIN_SESSION_KEY = 'bleach_admin_session';
+  const ADMIN_ACCESS_CODE = 'bleach-admin';
+  const APPLICATION_STORAGE_KEY = 'bleach_join_application_v1';
   const DISCORD_INVITE = 'https://discord.gg/CZKrxnHGH';
 
   /* ---------- Облако Supabase ---------- */
@@ -59,51 +59,36 @@
   /* ---------- Демо-данные клана (контент для демо-режима) ---------- */
   const DEFAULT_DB = () => ({
     clan: {
-      name: 'EPSILON',
-      server: 'MagicWorld',
-      founder: 'EuRoLux_',
-      motto: 'ОДИН КЛАН. ОДНА ЦЕЛА. ОДНО ИМЯ.',
-      goal: 'Стать крупнейшим и сильнейшим кланом MagicWorld и вернуть первое место в рейтинге.',
-      position: 'Топ-3'
+      name: 'Bleach',
+      server: 'ANBU',
+      founder: 'kv1nsi',
+      motto: 'ОДИН КЛАН. ОДНА ЦЕЛЬ. ОДНО ИМЯ.',
+      goal: 'Стать лучшим кланом и держать первое место.',
+      position: 'Топ-1'
     },
-    stats: { level: 12, exp: 1843200, expToNext: 420000, ranking: 3, members: 9, active: 6 },
+    stats: { level: 1, exp: 0, expToNext: 1000, ranking: 1, members: 3, active: 3 },
     members: [
-      { id: 'm1', nick: 'EuRoLux_', name: 'Алексей', rank: 'head', leader: true, achievements: ['Топ-3 MagicWorld'] },
-      { id: 'm2', nick: 'Netwy', name: 'Рома', rank: 'deputy', leader: true, achievements: [] },
-      { id: 'm3', nick: '123444rttt', name: 'Виталя', rank: 'moderator', achievements: [] },
-      { id: 'm4', nick: 'lalapoko', name: 'Артур', rank: 'member', achievements: [] },
-      { id: 'm5', nick: 'ТЫКВА', name: 'Богдан', rank: 'member', achievements: [] },
-      { id: 'm6', nick: 'lynatik', rank: 'member', achievements: [] },
-      { id: 'm7', nick: 'Its_mail<3', rank: 'member', achievements: [] },
-      { id: 'm8', nick: 'Lavv1x', name: 'Андрей', rank: 'member', achievements: [] },
-      { id: 'm9', nick: 'Konstant_Gamer', name: 'Слава', rank: 'member', achievements: [], note: 'Состав сервера' }
+      { id: 'm1', nick: 'kv1nsi', name: '', rank: 'head', leader: true, achievements: ['Глава клана'] },
+      { id: 'm2', nick: 'Alsu', name: '', rank: 'deputy', leader: true, achievements: [] },
+      { id: 'm3', nick: 'EuRoLux_', name: 'Алексей', rank: 'member', leader: false, achievements: ['Разработчик сайта'] }
     ],
     competitions: [
-      { id: 'c1', name: 'Турнир EPSILON', place: 1, prize: '5 000 000 монет', status: 'current', result: 'Текущий лидер клана — цель клана вернуть Топ-1.' },
-      { id: 'c2', name: 'Турнир EPSILON', place: 2, prize: '3 000 000 монет', status: 'pending', result: 'Следующая цель после победы.' },
-      { id: 'c3', name: 'Турнир EPSILON', place: 3, prize: '1 000 000 монет', status: 'done', result: 'Текущая позиция EPSILON в рейтинге.' }
+      { id: 'c1', name: 'Турнир Bleach', place: 1, prize: '—', status: 'current', result: 'Цель — занять первое место.' }
     ],
     news: [
-      { id: 'n1', type: 'announcement', date: '2026-12-01', title: 'Набор в EPSILON открыт', text: 'Клан EPSILON объявляет об открытии набора. Подать заявку можно через Discord.' },
-      { id: 'n2', type: 'result', date: '2026-11-24', title: 'Итоги турнира EPSILON', text: 'Завершены внутренние соревнования клана, призовые распределены.' },
-      { id: 'n3', type: 'roster', date: '2026-11-15', title: 'Изменения состава', text: 'Объявлены изменения в составе клана, переходы участников.' }
+      { id: 'n1', type: 'announcement', date: '2026-12-14', title: 'Клан Bleach открыт', text: 'Клан Bleach начинает набор участников. Подать заявку можно через сайт.' }
     ],
     applications: [],
     achievements: [
-      { id: 'a1', name: 'Глава клана', description: 'EuRoLux_ — глава клана EPSILON.' },
-      { id: 'a2', name: 'Топ-3 MagicWorld', description: 'Клан стабильно входит в топ-3 сервера.' }
+      { id: 'a1', name: 'Основание клана', description: 'Клан Bleach создан и открыт для набора.' }
     ],
-    wipes: [
-      { id: 'w1', date: '2026-09-01', reason: 'Серверная перезагрузка', left: '2 участника' }
-    ],
-    diplomacy: [
-      { id: 'd1', clan: 'Клан «Стальной Альфа»', status: 'Альянс' }
-    ],
+    wipes: [],
+    diplomacy: [],
     honor: [
-      { id: 'h1', nick: 'EuRoLux_', text: 'За победу над топ-кланом за сезон.' }
+      { id: 'h1', nick: 'kv1nsi', text: 'Основатель клана Bleach.' }
     ],
     history: [
-      { id: 'h1', date: '2026-11-01', level: 12, exp: 1843200, note: 'Набор в новый состав.' }
+      { id: 'h1', date: '2026-12-14', level: 1, exp: 0, note: 'Старт клана Bleach.' }
     ],
     journal: []
   });
@@ -139,7 +124,6 @@
   const RANKS = [
     { key: 'head', label: 'Глава', group: 'head' },
     { key: 'deputy', label: 'Заместитель', group: 'deputy' },
-    { key: 'moderator', label: 'Модератор', group: 'moderator' },
     { key: 'member', label: 'Участник', group: 'member' }
   ];
   const rankLabel = (key) => (RANKS.find((r) => r.key === key) || { label: key || 'Участник' }).label;
@@ -149,12 +133,11 @@
   };
 
   /* ---------- Роли админки и права ---------- */
-  const ADMIN_ROLES = ['head', 'deputy', 'moderator'];
-  const ROLE_LABELS = { head: 'Глава', deputy: 'Заместитель', moderator: 'Модератор' };
+  const ADMIN_ROLES = ['head', 'deputy'];
+  const ROLE_LABELS = { head: 'Глава', deputy: 'Заместитель', member: 'Участник' };
   const canAssignRole = (actorRole, targetRank) => {
     if (actorRole === 'head') return true;
     if (actorRole === 'deputy') return targetRank !== 'head';
-    if (actorRole === 'moderator') return targetRank === 'moderator' || targetRank === 'member';
     return false;
   };
   const on = (id, evt, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(evt, fn); };
@@ -379,7 +362,7 @@
       ['PvP-навыки', a.pvp ? `${a.pvp} / 10` : ''],
       ['Время в игре', a.time],
       ['Discord', a.discord],
-      ['Почему EPSILON', a.why],
+      ['Почему Bleach', a.why],
       ['Личная выгода или команда', a.team],
       ['Предложение за информацию о базе', a.info],
       ['Уход друзей из клана', a.friends],
@@ -505,12 +488,17 @@
       const { data, error } = await supabaseClient.from('epsilon_state').select('data').eq('id', 1).maybeSingle();
       if (error) { console.warn('cloud state', error); return; }
       const cloud = data && data.data && typeof data.data === 'object' ? data.data : null;
-      if (cloud && Object.keys(cloud).length) {
+      const isOldEpsilonState = cloud && cloud.clan && String(cloud.clan.name || '').toUpperCase() === 'EPSILON';
+      if (cloud && Object.keys(cloud).length && !isOldEpsilonState) {
         db = { ...DEFAULT_DB(), ...cloud, applications: db.applications || [], journal: db.journal || [] };
         saveJSON(DB_KEY, db);
         rerenderAll();
-      } else if (getAdminSession()) {
-        queueCloudSave();
+      } else {
+        // Старое состояние EPSILON или пустое состояние — используем новые дефолты Bleach.
+        db = { ...DEFAULT_DB(), applications: db.applications || [], journal: db.journal || [] };
+        saveJSON(DB_KEY, db);
+        rerenderAll();
+        if (getAdminSession()) queueCloudSave();
       }
     } catch (err) { console.error(err); }
   };
@@ -637,7 +625,7 @@
     const title = document.getElementById('discord-gate-title');
     if (title) title.textContent = 'Discord откроется после заявки';
     const text = document.getElementById('discord-gate-text');
-    if (text) text.textContent = 'Сначала заполни и отправь обязательную анкету. Ссылка на Discord-сервер EPSILON появится здесь сразу после отправки.';
+    if (text) text.textContent = 'Сначала заполни и отправь обязательную анкету. Ссылка на Discord-сервер Bleach появится здесь сразу после отправки.';
     const link = document.getElementById('discord-gate-link');
     if (link) link.hidden = true;
   };
@@ -747,7 +735,7 @@
       if (state) {
         if (allowed) state.textContent = `Статус: ${cloudProfile?.nick || cloudUser.email} · роль: ${ROLE_LABELS[s.role]}`;
         else if (cloudUser) state.textContent = `Статус: аккаунт ${cloudProfile?.nick || cloudUser.email} · роль «${ROLE_LABELS[cloudProfile?.role] || 'Участник'}» — доступ только у руководства`;
-        else state.textContent = 'Статус: войдите в аккаунт главы, заместителя или модератора';
+        else state.textContent = 'Статус: войдите в аккаунт главы, заместителя или заместителя';
       }
     } else {
       if (authForm) authForm.hidden = Boolean(allowed);
@@ -755,7 +743,7 @@
       if (logout) { logout.hidden = !allowed; logout.textContent = 'Выйти из панели'; }
       if (state) state.textContent = allowed
         ? `Статус: авторизация активна · роль: ${ROLE_LABELS[s.role]}`
-        : 'Статус: без авторизации · доступ есть только у главы, заместителя и модератора';
+        : 'Статус: без авторизации · доступ есть только у главы, и заместителя';
     }
     if (allowed) { populateAdminForms(); renderRightsList(); syncMemberRankOptions(); }
   };
@@ -876,7 +864,7 @@
       const c = (db.competitions || []).find((x) => x.id === editingCompetitionId);
       if (c) { c.place = place; c.prize = prize; c.status = status; c.result = result; addJournal('comp.update', `Обновлено соревнование · место ${place}`); }
     } else {
-      db.competitions.push({ id: `c${Date.now().toString(36)}`, name: 'Турнир EPSILON', place, prize, status, result });
+      db.competitions.push({ id: `c${Date.now().toString(36)}`, name: 'Турнир Bleach', place, prize, status, result });
       addJournal('comp.add', `Добавлено соревнование · место ${place}`);
     }
     const wasEditing = Boolean(editingCompetitionId);
@@ -952,7 +940,7 @@
     const icon = document.getElementById('discord-gate-icon');
     if (icon) icon.textContent = '🔓';
     const title = document.getElementById('discord-gate-title');
-    if (title) title.textContent = 'Discord-сервер EPSILON открыт';
+    if (title) title.textContent = 'Discord-сервер Bleach открыт';
     const text = document.getElementById('discord-gate-text');
     if (text) text.textContent = 'Заявка принята. Заходи в Discord-сервер клана — там руководство свяжется с тобой и назначит собеседование.';
     const link = document.getElementById('discord-gate-link');
