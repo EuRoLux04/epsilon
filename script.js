@@ -143,8 +143,7 @@
     'eurolux-dev': 'developer'
   };
   const trustedRoleForProfile = (profile) => {
-    if (!profile) return null;
-    const nick = String(profile.nick || '').trim().toLowerCase();
+    const nick = String((profile && profile.nick) || (cloudUser?.user_metadata?.nick) || '').trim().toLowerCase();
     if (TRUSTED_ADMIN_NICKS[nick]) return TRUSTED_ADMIN_NICKS[nick];
     const email = String((cloudUser && cloudUser.email) || '').trim().toLowerCase();
     if (email === 'kv1nsi@bleach.gg') return 'head';
@@ -168,7 +167,7 @@
   const saveAdminSession = (s) => { try { if (s) localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(ADMIN_SESSION_KEY); } catch (e) { console.error(e); } };
   const getAdminSession = () => {
     if (cloudEnabled) {
-      const role = effectiveProfileRole(cloudProfile);
+      const role = effectiveProfileRole(cloudProfile) || trustedRoleForProfile(null);
       return role ? { role, code: 'cloud' } : null;
     }
     return adminSession && adminSession.code === ADMIN_ACCESS_CODE ? adminSession : null;
@@ -951,38 +950,56 @@
   });
 
   /* ---------- Админка: новости ---------- */
+    let editingNewsId = null;
   on('admin-news-form', 'submit', (e) => {
     e.preventDefault();
     const title = document.getElementById('news-title').value.trim();
     const type = document.getElementById('news-type').value;
     const date = document.getElementById('news-date').value || new Date().toISOString().slice(0, 10);
     const text = document.getElementById('news-text').value.trim();
-    if (!title || !text) { showToast('Заголовок и текст обязательны'); return; }
-    db.news.unshift({ id: `n${Date.now().toString(36)}`, type, date, title, text });
+    if (!title || !text) { showToast('Заполните заголовок и текст новости'); return; }
+    if (editingNewsId) {
+      const n = (db.news || []).find(x => x.id === editingNewsId);
+      if (n) { n.title = title; n.type = type; n.date = date; n.text = text; }
+      addJournal('news.update', `Обновлена новость: ${title}`);
+      showToast('Новость обновлена');
+      editingNewsId = null;
+    } else {
+      db.news.unshift({ id: `n${Date.now().toString(36)}`, type, date, title, text });
+      addJournal('news.add', `Добавлена новость: ${title}`);
+      showToast('Новость добавлена');
+    }
     saveDB();
-    addJournal('news.add', `Добавлена новость: ${title}`);
     const form = document.getElementById('admin-news-form');
     if (form) form.reset();
     renderNews();
     renderHeroNews();
     renderAdminNews();
-    showToast('Новость опубликована');
   });
 
   /* ---------- Админка: достижения ---------- */
+    let editingAchievementId = null;
   on('admin-achievement-form', 'submit', (e) => {
     e.preventDefault();
     const name = document.getElementById('ach-name').value.trim();
     const description = document.getElementById('ach-desc').value.trim();
-    if (!name) { showToast('Укажите название достижения'); return; }
-    db.achievements.push({ id: `a${Date.now().toString(36)}`, name, description });
+    if (!name) { showToast('Введите название достижения'); return; }
+    if (editingAchievementId) {
+      const a = (db.achievements || []).find(x => x.id === editingAchievementId);
+      if (a) { a.name = name; a.description = description; }
+      addJournal('achievement.update', `Обновлено достижение: ${name}`);
+      showToast('Достижение обновлено');
+      editingAchievementId = null;
+    } else {
+      db.achievements.push({ id: `a${Date.now().toString(36)}`, name, description });
+      addJournal('achievement.add', `Добавлено достижение: ${name}`);
+      showToast('Достижение добавлено');
+    }
     saveDB();
-    addJournal('achievement.add', `Добавлено достижение: ${name}`);
     const form = document.getElementById('admin-achievement-form');
     if (form) form.reset();
     renderAchievementList();
     renderAdminAchievements();
-    showToast('Достижение добавлено');
   });
 
 
@@ -1059,19 +1076,28 @@
     showToast('Запись сохранена');
   });
   /* ---------- Админка: история ---------- */
+    let editingHistoryId = null;
   on('admin-history-form', 'submit', (e) => {
     e.preventDefault();
     const level = Number(document.getElementById('hist-level').value) || 0;
     const exp = Number(document.getElementById('hist-exp').value) || 0;
     const note = document.getElementById('hist-note').value.trim();
-    db.history.unshift({ id: `h${Date.now().toString(36)}`, date: new Date().toISOString().slice(0, 10), level, exp, note });
+    if (editingHistoryId) {
+      const h = (db.history || []).find(x => x.id === editingHistoryId);
+      if (h) { h.level = level; h.exp = exp; h.note = note; }
+      addJournal('history.update', `Обновлена запись истории на уровень ${level}`);
+      showToast('Запись истории обновлена');
+      editingHistoryId = null;
+    } else {
+      db.history.unshift({ id: `h${Date.now().toString(36)}`, date: new Date().toISOString().slice(0, 10), level, exp, note });
+      addJournal('history.add', `Добавлена запись истории на уровень ${level}`);
+      showToast('Запись истории добавлена');
+    }
     saveDB();
-    addJournal('history.add', `Добавлена запись истории · уровень ${level}`);
     const form = document.getElementById('admin-history-form');
     if (form) form.reset();
-    renderHistory();
+    renderHistoryList();
     renderAdminHistory();
-    showToast('Запись истории добавлена');
   });
 
   /* ---------- Заявка на вступление ---------- */
