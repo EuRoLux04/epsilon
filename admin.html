@@ -10,7 +10,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9B%8F%3C/text%3E%3C/svg%3E">
   <script src="supabase-config.js?v=1"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
   <div class="space" aria-hidden="true">
@@ -49,12 +49,19 @@
         <div class="card admin-card" id="admin-gate-card">
           <h3>Вход в панель</h3>
           <p class="admin-card__hint">Выберите свою роль и введите пароль доступа. Роль «Участник» доступа к панели не имеет.</p>
+          <p class="admin-card__hint">Аккаунты руководства (вход через Supabase):</p>
+          <div class="admin-list" style="margin-bottom:14px;">
+            <div class="admin-item"><span class="admin-item__main">kv1nsi</span><span class="tag">Глава</span></div>
+            <div class="admin-item"><span class="admin-item__main">Alsu</span><span class="tag">Зам. главы</span></div>
+            <div class="admin-item"><span class="admin-item__main">EuRoLux_</span><span class="tag">Разработчик</span></div>
+          </div>
           <form class="admin-form" id="admin-auth-form">
             <label class="admin-field"><span>Пароль доступа</span><input id="admin-password" type="password" placeholder="••••••" required /></label>
             <label class="admin-field"><span>Роль</span>
               <select id="admin-role">
                 <option value="head">Глава</option>
                 <option value="deputy">Заместитель</option>
+                <option value="developer">Разработчик</option>
               </select>
             </label>
             <button class="btn btn--primary btn--small" type="submit">Войти в панель</button>
@@ -67,7 +74,7 @@
             <p>Вход в панель — только через аккаунт с ролью Глава или Заместитель.</p>
             <a class="btn btn--primary btn--small" href="auth.html?next=admin.html">Войти или зарегистрироваться</a>
           </div>
-          <p class="admin-card__hint" id="admin-auth-state">Статус: без авторизации · доступ есть только у главы и заместителя</p>
+          <p class="admin-card__hint" id="admin-auth-state">Статус: без авторизации · доступ есть у главы, заместителя и разработчика</p>
           <div class="admin-list" id="admin-journal"></div>
         </div>
 
@@ -112,6 +119,7 @@
                   <select id="member-rank">
                     <option value="head">Глава</option>
                     <option value="deputy">Заместитель</option>
+                    <option value="developer">Разработчик</option>
                     <option value="member" selected>Участник</option>
                   </select>
                 </label>
@@ -211,6 +219,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=4"></script>
+  <script src="script.js?v=5"></script>
 </body>
 </html>

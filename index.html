@@ -12,7 +12,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9B%8F%3C/text%3E%3C/svg%3E">
   <script src="supabase-config.js?v=1"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
   <div class="space" aria-hidden="true">
@@ -67,11 +67,26 @@
           </div>
         </div>
         <div class="hero__visual" aria-hidden="true">
-          <div class="hero-panel">
-            <div class="hero-panel__row"><span></span><b>Bleach</b><em>ANBU</em></div>
-            <div class="hero-panel__row"><span></span><b>ОДИН КЛАН</b><em>Одна цель</em></div>
-            <div class="hero-panel__row"><span></span><b>ОДНО ИМЯ</b><em>Одна сила</em></div>
+          <div class="hero-emblem">
+            <div class="hero-emblem__ring hero-emblem__ring--outer"></div>
+            <div class="hero-emblem__ring hero-emblem__ring--inner"></div>
+            <div class="hero-emblem__core">
+              <span class="hero-emblem__mark">B</span>
+              <span class="hero-emblem__name">BLEACH</span>
+              <span class="hero-emblem__sub">ANBU</span>
+            </div>
+            <div class="hero-emblem__orbit">
+              <span class="orbit-dot orbit-dot--a"></span>
+              <span class="orbit-dot orbit-dot--b"></span>
+              <span class="orbit-dot orbit-dot--c"></span>
+            </div>
           </div>
+          <div class="hero-panel">
+            <div class="hero-panel__row"><span class="hero-panel__dot"></span><div><b>Один клан</b><small>одна цель</small></div><em>01</em></div>
+            <div class="hero-panel__row"><span class="hero-panel__dot"></span><div><b>Одно имя</b><small>одна сила</small></div><em>02</em></div>
+            <div class="hero-panel__row"><span class="hero-panel__dot"></span><div><b>Bleach</b><small>ANBU unit</small></div><em>03</em></div>
+          </div>
+        </div>
         </div>
       </div>
     </section>
@@ -126,6 +141,7 @@
           <button class="btn btn--ghost btn--small" type="button" data-filter="all">Все</button>
           <button class="btn btn--ghost btn--small" type="button" data-filter="head">Глава</button>
           <button class="btn btn--ghost btn--small" type="button" data-filter="deputy">Заместитель</button>
+          <button class="btn btn--ghost btn--small" type="button" data-filter="developer">Разработчик</button>
           <button class="btn btn--ghost btn--small" type="button" data-filter="member">Участник</button>
         </div>
         <div class="admin-list" id="clan-list">
@@ -186,6 +202,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=4"></script>
+  <script src="script.js?v=5"></script>
 </body>
 </html>

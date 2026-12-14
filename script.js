@@ -70,7 +70,7 @@
     members: [
       { id: 'm1', nick: 'kv1nsi', name: '', rank: 'head', leader: true, achievements: ['Глава клана'] },
       { id: 'm2', nick: 'Alsu', name: '', rank: 'deputy', leader: true, achievements: [] },
-      { id: 'm3', nick: 'EuRoLux_', name: 'Алексей', rank: 'member', leader: false, achievements: ['Разработчик сайта'] }
+      { id: 'm3', nick: 'EuRoLux_', name: 'Алексей', rank: 'developer', leader: true, achievements: ['Разработчик сайта'] }
     ],
     competitions: [
       { id: 'c1', name: 'Турнир Bleach', place: 1, prize: '—', status: 'current', result: 'Цель — занять первое место.' }
@@ -124,6 +124,7 @@
   const RANKS = [
     { key: 'head', label: 'Глава', group: 'head' },
     { key: 'deputy', label: 'Заместитель', group: 'deputy' },
+    { key: 'developer', label: 'Разработчик', group: 'developer' },
     { key: 'member', label: 'Участник', group: 'member' }
   ];
   const rankLabel = (key) => (RANKS.find((r) => r.key === key) || { label: key || 'Участник' }).label;
@@ -133,8 +134,8 @@
   };
 
   /* ---------- Роли админки и права ---------- */
-  const ADMIN_ROLES = ['head', 'deputy'];
-  const ROLE_LABELS = { head: 'Глава', deputy: 'Заместитель', member: 'Участник' };
+  const ADMIN_ROLES = ['head', 'deputy', 'developer'];
+  const ROLE_LABELS = { head: 'Глава', deputy: 'Заместитель', developer: 'Разработчик', member: 'Участник' };
   const canAssignRole = (actorRole, targetRank) => {
     if (actorRole === 'head') return true;
     if (actorRole === 'deputy') return targetRank !== 'head';
@@ -735,7 +736,7 @@
       if (state) {
         if (allowed) state.textContent = `Статус: ${cloudProfile?.nick || cloudUser.email} · роль: ${ROLE_LABELS[s.role]}`;
         else if (cloudUser) state.textContent = `Статус: аккаунт ${cloudProfile?.nick || cloudUser.email} · роль «${ROLE_LABELS[cloudProfile?.role] || 'Участник'}» — доступ только у руководства`;
-        else state.textContent = 'Статус: войдите в аккаунт главы, заместителя или заместителя';
+        else state.textContent = 'Статус: войдите в аккаунт главы, заместителя или разработчика';
       }
     } else {
       if (authForm) authForm.hidden = Boolean(allowed);
