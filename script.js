@@ -104,16 +104,24 @@
     delete clone.journal;
     return clone;
   };
-  const queueCloudSave = () => {
-    if (!cloudEnabled || !cloudProfile || !ADMIN_ROLES.includes(cloudProfile.role)) return;
+    const queueCloudSave = () => {
+    if (!cloudEnabled) return;
+    const role = (typeof effectiveProfileRole === 'function') ? effectiveProfileRole(cloudProfile) : (cloudProfile && cloudProfile.role);
+    if (!ADMIN_ROLES.includes(role)) return;
     clearTimeout(cloudSaveTimer);
     cloudSaveTimer = setTimeout(async () => {
       try {
         const { error } = await supabaseClient
           .from('epsilon_state')
           .upsert({ id: 1, data: publicState(), updated_at: new Date().toISOString() }, { onConflict: 'id' });
-        if (error) { console.error('cloud save', error); showToast('Не удалось сохранить данные в облако'); }
-      } catch (err) { console.error(err); }
+        if (error) {
+          console.error('cloud save', error);
+          showToast('Не удалось сохранить в Supabase: ' + (error.message || error.details || 'ошибка'));
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Ошибка сохранения в облако: ' + (err.message || err));
+      }
     }, 350);
   };
   const saveDB = () => {
@@ -566,6 +574,7 @@
         db = { ...DEFAULT_DB(), applications: db.applications || [], journal: db.journal || [] };
         saveJSON(DB_KEY, db);
         rerenderAll();
+        try { if (typeof window.__epsRerenderV2 === 'function') window.__epsRerenderV2(); } catch(e) {}
         if (getAdminSession()) queueCloudSave();
       }
     } catch (err) { console.error(err); }
@@ -886,7 +895,7 @@ const mountAccountLink = () => {
     showToast('Информация клана обновлена');
   });
 
-  on('admin-stats-form', 'submit', (e) => {
+    on('admin-stats-form', 'submit', (e) => {
     e.preventDefault();
     const level = Number(document.getElementById('admin-stat-level').value) || 0;
     const exp = Number(document.getElementById('admin-stat-exp').value) || 0;
@@ -902,12 +911,14 @@ const mountAccountLink = () => {
     db.stats.members = members;
     db.stats.active = active;
     saveDB();
-    addJournal('stats.update', `Обновлена статистика · уровень ${level}, опыт ${exp}, позиция ${ranking}`);
-    renderStats();
-    showToast('Статистика обновлена');
+    addJournal('stats.update', `Обновлена статистика: уровень ${level}, опыт ${exp}, рейтинг ${ranking}`);
+    try { renderStats(); } catch(e) {}
+    try { if (typeof window.__epsRerenderV2 === 'function') window.__epsRerenderV2(); } catch(e) {}
+    showToast('Статистика сохранена');
   });
 
   /* ---------- Админка: участники ---------- */
+
   on('admin-member-form', 'submit', (e) => {
     e.preventDefault();
     const nick = document.getElementById('member-nick').value.trim();
@@ -1808,18 +1819,44 @@ const mountAccountLink = () => {
   function renderStatsPage() {
     const d = getDb(); const stats=d.stats||{}; const members=getMembers();
     const byId=(id,v)=>{const el=$(id); if(el) el.textContent=v;};
+    const fmt = (v) => (v === null || v === undefined || v === '' ? '—' : fmtN(v));
+
+    // Main stats page IDs (stats.html)
     byId('stats-rating', stats.ranking ? `#${fmtN(stats.ranking)}` : '—');
-    byId('stats-level', fmtN(stats.level || 0));
-    byId('stats-exp', fmtN(stats.exp || 0));
-    byId('stats-next', fmtN(stats.expToNext || 0));
-    byId('stats-members', fmtN(stats.members || members.length || 0));
-    byId('stats-active', stats.active ? fmtN(stats.active) : '—');
-    byId('stats-achievements', fmtN((d.achievements||[]).length));
-    byId('stats-competitions', fmtN((d.competitions||[]).length));
+    byId('stats-level', fmt(stats.level || 0));
+    byId('stats-exp', fmt(stats.exp || 0));
+    byId('stats-next', fmt(stats.expToNext || 0));
+    byId('stats-members', fmt((stats.members ?? members.length) || 0));
+    byId('stats-active', stats.active ? fmt(stats.active) : '—');
+    byId('stats-achievements', fmt((d.achievements||[]).length));
+    byId('stats-competitions', fmt((d.competitions||[]).length));
+
+    // Legacy/main-page stat IDs fallback (index/other)
+    byId('stat-level', fmt(stats.level || 0));
+    byId('stat-exp', fmt(stats.exp || 0));
+    byId('stat-exp-next', fmt(stats.expToNext || 0));
+    byId('stat-position', stats.ranking ? `#${fmtN(stats.ranking)}` : '—');
+    byId('stat-members', fmt((stats.members ?? members.length) || 0));
+    byId('stat-active', stats.active ? fmt(stats.active) : '—');
+    byId('xp-level', fmt(stats.level || 0));
+    byId('xp-total', fmt(stats.exp || 0));
+    byId('xp-exp-next', fmt(stats.expToNext || 0));
+    byId('hero-position', stats.ranking ? `#${fmtN(stats.ranking)}` : '—');
+    byId('hero-level', fmt(stats.level || 0));
+    byId('hero-exp', fmt(stats.exp || 0));
+    byId('hero-members', fmt((stats.members ?? members.length) || 0));
+
+    const exp = Number(stats.exp) || 0;
+    const expToNext = Number(stats.expToNext) || 0;
+    const total = exp + expToNext;
+    const pct = total > 0 ? Math.max(0, Math.min(100, Math.round((exp / total) * 100))) : 0;
+    const fill = $('stat-progress-fill'); if (fill) fill.style.width = pct + '%';
+    const label = $('stat-progress-label'); if (label) label.textContent = pct + '% до следующего уровня';
+
     const hist = Array.isArray(d.history) ? d.history.slice().reverse() : [];
     const chart = $('stats-chart');
     if (chart) {
-      if (!hist.length) { chart.innerHTML = '<div class="empty-state">Истории рейтинга/уровня пока нет. Добавьте записи в панели управления.</div>'; }
+      if (!hist.length) { chart.innerHTML = '<div class="empty-state">Истории рейтинга/опыта пока нет. Добавьте запись в панели управления.</div>'; }
       else {
         const max = Math.max(...hist.map(h=>Number(h.exp||0)), 1);
         const points = hist.map((h,i)=>{
@@ -1832,7 +1869,7 @@ const mountAccountLink = () => {
           <line x1="40" y1="180" x2="580" y2="180" stroke="rgba(248,242,242,.25)" />
           <polyline fill="none" stroke="#D3172A" stroke-width="3" points="${points}" />
           ${hist.map((h,i)=>{const x=40+(i*(520/Math.max(hist.length-1,1))); const y=180-((Number(h.exp||0)/max)*130); return `<circle cx="${x}" cy="${y}" r="4" fill="#F8F2F2"><title>${esc(dateRu(h.date))}: ${esc(fmtN(h.exp))} XP</title></circle>`;}).join('')}
-        </svg><div class="muted" style="margin-top:8px;font-size:13px;">График построен по истории уровня/опыта из базы данных.</div>`;
+        </svg><div class="muted" style="margin-top:8px;font-size:13px;">График строится по истории опыта/уровня из базы сайта.</div>`;
       }
     }
     const tbody = $('stats-members-body');
