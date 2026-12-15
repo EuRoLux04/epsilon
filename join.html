@@ -1,193 +1,111 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Вступление — Bleach</title>
-  <meta name="description" content="Обязательная заявка на вступление в клан Bleach. Заполни анкету — после отправки откроется Discord-сервер клана.">
-  <meta name="theme-color" content="#18192E">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9B%8F%3C/text%3E%3C/svg%3E">
-  <script src="supabase-config.js?v=1"></script>
+  <title>Вступление — BLEACH</title>
+  <meta name="description" content="Подача заявки на вступление в клан BLEACH на сервере MagicWorld.">
+  <meta name="theme-color" content="#2D0304">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect fill='%232D0304' width='100' height='100' rx='20'/%3E%3Ctext x='50' y='62' font-size='54' text-anchor='middle' fill='%23F8F2F2' font-family='Arial Black,Arial,sans-serif'%3EB%3C/text%3E%3C/svg%3E">
+  <script src="supabase-config.js?v=6"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
-  <div class="space" aria-hidden="true">
-    <div class="stars stars-1"></div>
-    <div class="stars stars-2"></div>
-    <div class="nebula"></div>
-  </div>
-
+  <div class="space" aria-hidden="true"><div class="stars stars-1"></div><div class="stars stars-2"></div><div class="nebula"></div></div>
   <header class="site-header" id="top">
-    <a class="brand" href="index.html">
-      <span class="brand__mark">B</span>
-      <span class="brand__text">Bleach</span>
-    </a>
-    <nav class="site-nav" aria-label="Основная навигация">
-      <a href="index.html">Главная</a>
-      <a href="index.html#clan">Клан</a>
-      <a href="stats.html">Статистика</a>
-      <a href="competitions.html">Соревнования</a>
-      <a href="join.html" class="is-active" aria-current="page">Вступление</a>
-      <a href="news.html">Новости</a>
-      <a href="extras.html">Дополнения</a>
-      <a href="admin.html" class="nav-admin">Панель управления</a>
+    <a class="brand" href="index.html" aria-label="BLEACH на главную"><span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 16.9 6.2 20l1.1-6.6L2.6 8.8l6.5-.9L12 2Z" stroke="currentColor" stroke-width="1.4"/></svg></span><span class="brand__text">BLEACH</span></a>
+    <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="site-nav"><span></span><span></span><span></span></button>
+    <nav class="site-nav" id="site-nav" aria-label="Основная навигация">
+      <a href="index.html" data-nav="index.html">Главная</a>
+      <a href="clan.html" data-nav="clan.html">Клан</a>
+      <a href="stats.html" data-nav="stats.html">Статистика</a>
+      <a href="competitions.html" data-nav="competitions.html">Соревнования</a>
+      <a href="join.html" data-nav="join.html">Вступление</a>
+      <a href="news.html" data-nav="news.html">Новости</a>
+      <a href="extras.html" data-nav="extras.html">Дополнительно</a>
+      <a href="account.html" data-nav="account.html" class="nav-account">Личный кабинет</a>
+      <a href="admin.html" data-nav="admin.html" class="nav-admin">Панель управления</a>
     </nav>
-    <div class="header-actions">
-      <a class="btn btn--primary btn--small" href="join.html" aria-current="page">Подать заявку</a>
-    </div>
+    <div class="header-actions"><a class="btn btn--primary btn--small" href="join.html">Вступить</a></div>
   </header>
-
   <main>
-    <section class="section section--first" id="join">
+    <section class="page-hero">
       <div class="container">
+        <div class="breadcrumbs"><a href="index.html">Главная</a><span>/</span><span>Вступление</span></div>
         <span class="eyebrow">Вступление</span>
-        <h1>Заявка в Bleach</h1>
-        <p class="lead">Вступление в клан — только через обязательную анкету. После её отправки открывается ссылка на Discord-сервер Bleach.</p>
+        <h1>Заявка в BLEACH</h1>
+        <p class="lead">Заполните анкету. После отправки заявка попадёт руководству, а доступ к Discord откроется после успешной отправки.</p>
+      </div>
+    </section>
 
+    <section class="section">
+      <div class="container">
         <div class="grid grid--3">
-          <article class="card feature reveal">
-            <span class="feature__num">01</span>
-            <div class="feature__icon">◎</div>
-            <h3>Активность</h3>
-            <p>Регулярное участие в жизни клана и общих активностях.</p>
-          </article>
-          <article class="card feature reveal">
-            <span class="feature__num">02</span>
-            <div class="feature__icon">✦</div>
-            <h3>Адекватность</h3>
-            <p>Уважение к участникам и руководство клана.</p>
-          </article>
-          <article class="card feature reveal">
-            <span class="feature__num">03</span>
-            <div class="feature__icon">◈</div>
-            <h3>Discord</h3>
-            <p>Обязательно: наличие Discord для связи и координации.</p>
-          </article>
+          <article class="card"><h3 class="card__title">Требования</h3><p class="card__text">Адекватность, активность, уважение к команде и готовность играть на результат.</p></article>
+          <article class="card"><h3 class="card__title">Правила</h3><p class="card__text">Без токсичности, читов и конфликтов. Решения руководства обязательны к исполнению.</p></article>
+          <article class="card"><h3 class="card__title">Рассмотрение</h3><p class="card__text">Заявка получает статус «Новая» и рассматривается руководством BLEACH.</p></article>
         </div>
 
-        <div class="apply-requirements">
-          <h3>Перед заявкой</h3>
-          <ul class="apply-requirements__list">
-            <li>Активность и готовность участвовать в жизни клана.</li>
-            <li>Адекватное поведение и уважение к участникам.</li>
-            <li>Наличие Discord — после заявки откроется приглашение на сервер.</li>
-            <li>Желание развиваться вместе с командой и помогать клану расти.</li>
-          </ul>
+        <div class="card" id="join-auth-required" style="margin-top:24px;" hidden>
+          <h3 class="card__title">Нужен аккаунт</h3>
+          <p class="card__text">Чтобы подать заявку и отслеживать её статус, сначала войдите или зарегистрируйтесь.</p>
+          <div class="form-actions"><a class="btn btn--primary" href="auth.html?next=join.html">Войти / Зарегистрироваться</a></div>
         </div>
 
-        <div class="apply-layout">
-          <div class="card admin-card" id="join-auth-required" hidden>
-            <h3>Нужен аккаунт Bleach</h3>
-            <p class="admin-card__hint">Чтобы подать заявку, сначала войди в аккаунт или зарегистрируйся. Так руководство сможет привязать анкету к твоему профилю.</p>
-            <div class="apply-submit">
-              <a class="btn btn--primary" href="auth.html?next=join.html">Войти / Зарегистрироваться</a>
+        <div id="join-form-wrap" style="margin-top:24px;">
+          <form class="card" id="epsilon-join-form" novalidate>
+            <span class="eyebrow">Анкета</span>
+            <h2 style="font-size:28px;margin-bottom:16px;">Анкета на вступление</h2>
+            <div class="form-grid">
+              <div class="field"><label for="epsilon-nick">1. Ваш игровой ник</label><input id="epsilon-nick" name="nick" type="text" placeholder="Ваш ник" minlength="3" maxlength="32" required></div>
+              <div class="field"><label for="epsilon-age">2. Сколько тебе лет?</label><input id="epsilon-age" name="age" type="number" min="8" max="99" placeholder="Например, 16" required></div>
+              <div class="field"><label for="epsilon-server">3. На каком сервере/проекте играешь?</label><input id="epsilon-server" name="server" type="text" placeholder="MagicWorld / другое" required></div>
+              <div class="field"><label for="epsilon-pvp">4. Оцени свои PvP-навыки (от 1 до 10)</label><input id="epsilon-pvp" name="pvp" type="number" min="1" max="10" placeholder="1-10" required></div>
+              <div class="field"><label for="epsilon-time">5. Сколько времени готов уделять игре в клане?</label><input id="epsilon-time" name="time" type="text" placeholder="Например, 2-3 часа в день" required></div>
+              <div class="field"><label for="epsilon-discord">6. Твой Discord (ник#0000 или @ник)</label><input id="epsilon-discord" name="discord" type="text" placeholder="username" required></div>
+              <div class="field field--full"><label for="epsilon-why">7. Почему хочешь вступить в наш клан?</label><textarea id="epsilon-why" name="why" rows="3" required></textarea></div>
+              <div class="field field--full"><label for="epsilon-team">8. Умеешь работать в команде? Приведи пример.</label><textarea id="epsilon-team" name="team" rows="3" required></textarea></div>
+              <div class="field field--full"><label for="epsilon-info">9. Что хочешь узнать от нас / что нам нужно знать о тебе?</label><textarea id="epsilon-info" name="info" rows="3"></textarea></div>
+              <div class="field field--full"><label for="epsilon-friends">10. Кто из клана может тебя порекомендовать? (если есть)</label><input id="epsilon-friends" name="friends" type="text" placeholder="Ники или —"></div>
+              <div class="field field--full"><label for="epsilon-conflict">11. Как поступишь, если возникнет конфликт в клане?</label><textarea id="epsilon-conflict" name="conflict" rows="3" required></textarea></div>
             </div>
-          </div>
-
-          <div id="join-form-wrap">
-          <form class="card apply-form" id="epsilon-join-form" novalidate>
-            <div class="apply-form__header">
-              <span class="badge">ОБЯЗАТЕЛЬНАЯ АНКЕТА</span>
-              <h3>⚜️ BLEACH — ЗАЯВКА В КЛАН</h3>
-              <p>Ответь на все вопросы. Заявка рассматривается руководством клана Bleach.</p>
-            </div>
-
-            <div class="apply-form__grid">
-              <div class="apply-form__col">
-                <label class="apply-question">
-                  <span>1. Твой игровой ник</span>
-                  <input id="epsilon-nick" name="nick" type="text" placeholder="Твой ник" minlength="3" maxlength="32" autocomplete="nickname" required>
-                </label>
-                <label class="apply-question">
-                  <span>2. Сколько тебе лет?</span>
-                  <input id="epsilon-age" name="age" type="number" min="8" max="99" placeholder="Например, 16" required>
-                </label>
-                <label class="apply-question">
-                  <span>3. На каком сервере/проекте играешь?</span>
-                  <input id="epsilon-server" name="server" type="text" placeholder="ANBU / другой" required>
-                </label>
-                <label class="apply-question">
-                  <span>4. Оцени свои PvP-навыки (от 1 до 10)</span>
-                  <input id="epsilon-pvp" name="pvp" type="number" min="1" max="10" placeholder="От 1 до 10" required>
-                </label>
-                <label class="apply-question">
-                  <span>5. Сколько времени готов уделять игре в день?</span>
-                  <input id="epsilon-time" name="time" type="text" placeholder="Например, 3–4 часа" required>
-                </label>
-                <label class="apply-question">
-                  <span>6. Твой Discord (ник#0000 или @ник)</span>
-                  <input id="epsilon-discord" name="discord" type="text" placeholder="ник#0000" required>
-                  <small>Обязательно. Нужен для связи после рассмотрения заявки.</small>
-                </label>
-              </div>
-
-              <div class="apply-form__col">
-                <label class="apply-question">
-                  <span>7. Почему хочешь вступить именно в Bleach?</span>
-                  <textarea id="epsilon-why" name="why" rows="3" placeholder="Расскажи о мотивации" required></textarea>
-                </label>
-                <label class="apply-question">
-                  <span>8. Если выгода только тебе, а не клану — твои действия? Если клану, а тебе нет?</span>
-                  <textarea id="epsilon-team" name="team" rows="3" placeholder="Твой ответ" required></textarea>
-                </label>
-                <label class="apply-question">
-                  <span>9. Тебе предлагают помощь в развитии за информацию о базе клана. Что сделаешь?</span>
-                  <textarea id="epsilon-info" name="info" rows="3" placeholder="Твой ответ" required></textarea>
-                </label>
-                <label class="apply-question">
-                  <span>10. Если твои друзья решат покинуть Bleach и позовут тебя с собой, как поступишь?</span>
-                  <textarea id="epsilon-friends" name="friends" rows="3" placeholder="Твой ответ" required></textarea>
-                </label>
-                <label class="apply-question">
-                  <span>11. Как поступишь при конфликте с руководством или другим участником?</span>
-                  <textarea id="epsilon-conflict" name="conflict" rows="3" placeholder="Твой ответ" required></textarea>
-                </label>
-              </div>
-            </div>
-
-            <p class="apply-warning">⚠️ Отвечай честно. Руководство Bleach может провести дополнительное собеседование перед принятием решения.</p>
-
-            <div class="apply-submit">
-              <label class="apply-consent">
-                <input id="epsilon-consent" type="checkbox" required>
-                <span>Я подтвердил(а) данные и понимаю, что заявка отправляется руководству клана.</span>
-              </label>
+            <label class="check" style="margin-top:16px;"><input id="epsilon-consent" name="consent" type="checkbox" required><span>Я согласен соблюдать правила клана BLEACH и уважать участников.</span></label>
+            <div class="form-actions">
               <button class="btn btn--primary" type="submit">Отправить заявку</button>
-              <p class="apply-submit__hint">Кнопка откроет Discord после успешной отправки анкеты.</p>
+              <p class="form-note">После отправки заявка сохранится, и появится доступ к Discord.</p>
             </div>
           </form>
-          </div>
-
-          <aside class="card apply-success" id="join-success" hidden aria-live="polite">
-            <div class="apply-success__icon">✦</div>
-            <span class="badge">ЗАЯВКА ПРИНЯТА</span>
-            <h3>Анкета отправлена</h3>
-            <p>Спасибо, <b id="join-success-nick">игрок</b>! Анкета сохранена и передана руководству Bleach. Ниже открылся доступ к Discord-серверу клана.</p>
-            <p class="admin-card__hint">Руководство рассмотрит заявку и свяжется с тобой в Discord.</p>
-          </aside>
         </div>
 
-        <div class="card discord-gate is-locked" id="discord-gate">
-          <div class="discord-gate__head">
-            <span class="discord-gate__icon" id="discord-gate-icon" aria-hidden="true">🔒</span>
-            <div>
-              <h3 id="discord-gate-title">Discord откроется после заявки</h3>
-              <p id="discord-gate-text">Сначала заполни и отправь обязательную анкету. Ссылка на Discord-сервер Bleach появится здесь сразу после отправки.</p>
+        <div class="card" id="join-success" style="margin-top:24px;" hidden>
+          <span class="badge badge--ok">Заявка отправлена</span>
+          <h2 style="font-size:28px;margin:14px 0 10px;">Заявка принята к рассмотрению</h2>
+          <p class="card__text" id="join-success-text">Спасибо! Заявка отправлена руководству BLEACH.</p>
+          <div class="notice" id="discord-gate" style="margin-top:18px;">
+            <strong id="discord-gate-title">Discord доступен</strong>
+            <p id="discord-gate-text" style="margin-top:8px;color:var(--muted);">Анкета отправлена. Теперь можно перейти в Discord BLEACH.</p>
+            <div class="form-actions" style="margin-top:14px;">
+              <a class="btn btn--primary btn--small" id="discord-gate-link" href="https://discord.gg/EG3N5yzGGe" target="_blank" rel="noopener">Открыть Discord</a>
+              <button class="btn btn--ghost btn--small" id="join-reset" type="button">Подать новую заявку</button>
             </div>
           </div>
-          <a class="btn btn--primary" id="discord-gate-link" href="https://discord.gg/EG3N5yzGGe" target="_blank" rel="noopener" hidden>Перейти в Discord</a>
         </div>
       </div>
     </section>
   </main>
-
   <footer class="site-footer">
-    <span>Bleach © 2026</span>
-    <span>ANBU</span>
+    <div class="container footer__inner">
+      <div class="footer__brand"><div class="brand brand--footer"><span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 16.9 6.2 20l1.1-6.6L2.6 8.8l6.5-.9L12 2Z" stroke="currentColor" stroke-width="1.4"/></svg></span><span class="brand__text">BLEACH</span></div><p>Игровой клан Minecraft-сервера MagicWorld. Дисциплина, команда, результат.</p></div>
+      <div class="footer__cols">
+        <div class="footer__col"><span class="footer__title">Навигация</span><a href="index.html">Главная</a><a href="clan.html">Клан</a><a href="stats.html">Статистика</a><a href="news.html">Новости</a></div>
+        <div class="footer__col"><span class="footer__title">Разделы</span><a href="competitions.html">Соревнования</a><a href="join.html">Вступление</a><a href="extras.html">Дополнительно</a><a href="account.html">Личный кабинет</a></div>
+        <div class="footer__col"><span class="footer__title">Контакты</span><a href="https://discord.gg/EG3N5yzGGe" target="_blank" rel="noopener">Discord</a><span class="footer__muted">Сервер: MagicWorld</span><span class="footer__muted">Клан: BLEACH</span></div>
+      </div>
+    </div>
+    <div class="container footer__bottom"><span>© <span id="footer-year"></span> BLEACH. MagicWorld.</span><span class="footer__muted">Сделано для команды.</span></div>
   </footer>
-
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="script.js?v=5"></script>
+  <script src="script.js?v=6"></script>
 </body>
 </html>

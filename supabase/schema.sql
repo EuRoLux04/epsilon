@@ -1,5 +1,5 @@
 -- ============================================================
--- EPSILON — база данных (Supabase / PostgreSQL)
+-- BLEACH — база данных (Supabase / PostgreSQL)
 -- Выполните этот файл один раз в Supabase → SQL Editor → Run.
 -- ============================================================
 
@@ -150,7 +150,7 @@ $$;
 -- ------------------------------------------------------------
 create table if not exists public.epsilon_clan (
   id int primary key default 1 check (id = 1),
-  name text not null default 'EPSILON',
+  name text not null default 'BLEACH',
   server text not null default 'MagicWorld',
   founder text not null default 'EuRoLux_',
   motto text not null default 'ОДИН КЛАН. ОДНА ЦЕЛА. ОДНО ИМЯ.',

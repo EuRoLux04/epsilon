@@ -60,7 +60,7 @@
   const DEFAULT_DB = () => ({
     clan: {
       name: 'Bleach',
-      server: 'ANBU',
+      server: 'MagicWorld',
       founder: 'kv1nsi',
       motto: 'ОДИН КЛАН. ОДНА ЦЕЛЬ. ОДНО ИМЯ.',
       goal: 'Стать лучшим кланом и держать первое место.',
@@ -644,6 +644,7 @@
     const link = document.createElement('a');
     link.id = 'account-link';
     link.className = 'btn btn--ghost btn--small';
+    link.href = 'account.html';
     actions.appendChild(link);
     updateAccountLink();
   };
@@ -745,13 +746,13 @@
         const isSelf = cloudUser && p.id === cloudUser.id;
         return `
           <div class="admin-item">
-            <span class="admin-item__main">${escapeHtml(p.nick)}${isSelf ? ' · это вы' : ''}</span>
+            <span class="admin-item__main">${escapeHtml(p.nick)}${isSelf ? ' (это вы)' : ''}</span>
             <span class="admin-item__ach">${escapeHtml(ROLE_LABELS[effectiveProfileRole(p) || p.role] || 'Участник')}</span>
             <span class="admin-actions">
               <select class="admin-select" data-profile-role="${p.id}" ${isSelf ? 'disabled' : ''}>
                 ${RANKS.map((r) => `<option value="${r.key}" ${r.key === (effectiveProfileRole(p) || p.role) ? 'selected' : ''} ${canAssignRole(actor, r.key) ? '' : 'disabled'}>${r.label}</option>`).join('')}
               </select>
-              <button class="btn btn--ghost btn--small" type="button" data-profile-save="${p.id}" ${isSelf ? 'disabled' : ''}>Выдать</button>
+              <button class="btn btn--ghost btn--small" type="button" data-profile-save="${p.id}" ${isSelf ? 'disabled' : ''}>Сохранить</button>
             </span>
           </div>`;
       }).join('')
@@ -765,7 +766,7 @@
           <select class="admin-select" data-rights-select="${m.id}">
             ${RANKS.map((r) => `<option value="${r.key}" ${r.key === m.rank ? 'selected' : ''} ${canAssignRole(actor, r.key) ? '' : 'disabled'}>${r.label}</option>`).join('')}
           </select>
-          <button class="btn btn--ghost btn--small" type="button" data-rights-save="${m.id}">Выдать</button>
+          <button class="btn btn--ghost btn--small" type="button" data-rights-save="${m.id}">Сохранить</button>
         </span>
       </div>`).join('')
       || '<p class="admin-empty">Участников пока нет.</p>';
@@ -1286,7 +1287,16 @@
       (async () => {
         try {
           const { error } = await supabaseClient.rpc('epsilon_set_role', { target: id, new_role: newRole });
-          if (error) { console.error(error); showToast('Не удалось выдать роль: ' + (error.message || 'ошибка')); return; }
+          if (error) {
+            console.error(error);
+            const msg = String(error.message || 'ошибка');
+            if (/Недостаточно прав|not authorized|permission|JWT|row-level security/i.test(msg)) {
+              showToast('Не удалось выдать роль: в Supabase у вашего аккаунта нет прав (нужно выставить роль в БД SQL-ом).');
+            } else {
+              showToast('Не удалось выдать роль: ' + msg);
+            }
+            return;
+          }
           await loadCloudProfiles();
           renderRightsList();
           showToast('Роль обновлена: ' + (cloudProfileList.find((p) => p.id === id)?.nick || id));
@@ -1580,4 +1590,360 @@
 
   init();
 
+})();
+
+
+/* BLEACH_V2_OVERRIDES */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const q = (s, r=document) => r.querySelector(s);
+  const qa = (s, r=document) => Array.from(r.querySelectorAll(s));
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const fmtN = (n) => Number(n||0).toLocaleString('ru-RU');
+  const dateRu = (v) => {
+    if (!v) return '—';
+    const d = new Date(v);
+    if (Number.isNaN(d.getTime())) return String(v);
+    return d.toLocaleDateString('ru-RU', {day:'2-digit', month:'2-digit', year:'numeric'});
+  };
+  const roleLabel = (k) => ({head:'Глава', deputy:'Заместитель главы', developer:'Разработчик', moderator:'Модератор', member:'Участник'})[k] || 'Участник';
+  const roleOrder = {head:0, deputy:1, developer:2, moderator:3, member:4};
+  const avatar = (nick) => `https://mc-heads.net/avatar/${encodeURIComponent(String(nick||'Steve').trim()||'Steve')}/96`;
+  const avatarImg = (nick, cls='member-avatar') => `<img class="${cls}" src="${avatar(nick)}" alt="Аватар ${esc(nick)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="${cls}" style="display:none">${esc(String(nick||'?').slice(0,1).toUpperCase())}</div>`;
+  const newsType = (t) => ({announcement:'Объявление', update:'Обновление', result:'Соревнование', roster:'Событие', event:'Событие', important:'Важная информация', recruitment:'Объявление'})[t] || 'Объявление';
+  const compStatus = (s) => ({active:'Активное', planned:'Предстоящее', pending:'Предстоящее', done:'Завершённое', finished:'Завершённое'})[s] || 'Предстоящее';
+  const getDb = () => (typeof db !== 'undefined' && db) ? db : {clan:{},stats:{},members:[],news:[],competitions:[],applications:[],achievements:[],history:[],wipes:[],diplomacy:[],honor:[]};
+  const getMembers = () => Array.isArray(getDb().members) ? getDb().members : [];
+  const getNews = () => Array.isArray(getDb().news) ? getDb().news : [];
+  const getComps = () => Array.isArray(getDb().competitions) ? getDb().competitions : [];
+  const getApps = () => Array.isArray(getDb().applications) ? getDb().applications : [];
+  const toast = (msg) => { try { if (typeof showToast === 'function') return showToast(msg); } catch(e){} console.log(msg); };
+  const copyText = async (text) => { try { await navigator.clipboard.writeText(text); toast('Ник скопирован'); } catch(e){ toast('Не удалось скопировать'); } };
+
+  const byId=(id,v)=>{const el=$(id); if(el) el.textContent=v;};
+  function renderHome() {
+    const d = getDb();
+    const clan = d.clan || {};
+    const stats = d.stats || {};
+    const members = getMembers();
+    const news = getNews().slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+    byId('hero-motto', clan.motto || 'ОДИН КЛАН. ОДНА ЦЕЛЬ. ОДНА СИЛА.');
+    byId('hero-description', clan.goal ? `BLEACH — клан на сервере MagicWorld. ${clan.goal}` : 'Игровой клан на сервере MagicWorld. Мы строим сильный состав, играем на результат и держим дисциплину в каждой игре.');
+    byId('about-text', `BLEACH — игровой клан на сервере MagicWorld. ${clan.goal || 'Мы ценим дисциплину, уважение и командную игру.'}`);
+    byId('about-goal', clan.goal || 'Расти как сильный и сплочённый клан MagicWorld.');
+    byId('home-rating', stats.ranking ? `#${fmtN(stats.ranking)}` : '—');
+    byId('home-members', fmtN(stats.members || members.length || 0));
+    byId('home-level', fmtN(stats.level || 0));
+    byId('home-exp', fmtN(stats.exp || 0));
+    byId('home-active', `Активность: ${stats.active ? fmtN(stats.active) : '—'}`);
+
+    const lead = $('home-leadership');
+    if (lead) {
+      const leaders = members.filter(m => ['head','deputy','developer'].includes(m.rank)).sort((a,b)=>(roleOrder[a.rank]??9)-(roleOrder[b.rank]??9));
+      lead.innerHTML = leaders.length ? leaders.map(m => `
+        <article class="card card--hover member-card reveal is-visible">
+          ${avatarImg(m.nick)}
+          <div>
+            <button class="copy-nick member-card__nick" type="button" data-copy-nick="${esc(m.nick)}" title="Нажмите, чтобы скопировать ник">${esc(m.nick)}</button>
+            <div><span class="member-card__role">${esc(roleLabel(m.rank))}</span></div>
+            <div class="member-card__meta">${esc(m.note || (Array.isArray(m.achievements)&&m.achievements[0]) || 'Участник команды BLEACH')}</div>
+          </div>
+        </article>`).join('') : '<div class="empty-state">Руководство пока не указано. Добавьте участников в панели управления.</div>';
+    }
+
+    const newsBox = $('home-news');
+    if (newsBox) {
+      const items = news.slice(0,3);
+      newsBox.innerHTML = items.length ? items.map(n => `
+        <article class="card card--hover reveal is-visible">
+          ${n.image ? `<img class="news-card__image" src="${esc(n.image)}" alt="${esc(n.title||'Новость')}" loading="lazy">` : ''}
+          <div class="news-card__meta"><span class="badge badge--muted">${esc(newsType(n.type))}</span><span>${esc(dateRu(n.date))}</span></div>
+          <h3 class="news-card__title">${esc(n.title || 'Без названия')}</h3>
+          <p class="news-card__text">${esc(String(n.text||'').slice(0,140))}${String(n.text||'').length>140?'…':''}</p>
+          <div class="news-card__actions"><a class="btn btn--ghost btn--small" href="news.html?id=${encodeURIComponent(n.id)}">Подробнее</a></div>
+        </article>`).join('') : '<div class="empty-state">Новостей пока нет.</div>';
+    }
+
+    const top = $('home-top-members');
+    if (top) {
+      const list = members.slice().sort((a,b)=>(roleOrder[a.rank]??9)-(roleOrder[b.rank]??9)||String(a.nick||'').localeCompare(String(b.nick||''), 'ru')).slice(0,4);
+      top.innerHTML = list.length ? list.map(m => `
+        <article class="card card--hover member-card reveal is-visible">
+          ${avatarImg(m.nick)}
+          <div>
+            <button class="copy-nick member-card__nick" type="button" data-copy-nick="${esc(m.nick)}">${esc(m.nick)}</button>
+            <div><span class="member-card__role">${esc(roleLabel(m.rank))}</span></div>
+            <div class="member-card__meta">${esc(m.joinedAt ? `В клане с ${dateRu(m.joinedAt)}` : 'Участник BLEACH')}</div>
+          </div>
+        </article>`).join('') : '<div class="empty-state">Состав пока не заполнен.</div>';
+    }
+  }
+
+  function renderClanPage() {
+    const list = $('clan-page-list');
+    if (!list) return;
+    const search = $('member-search');
+    const sort = $('member-sort');
+    const chips = qa('[data-filter]');
+    let filter = 'all';
+    const draw = () => {
+      const term = String(search?.value||'').trim().toLowerCase();
+      let items = getMembers().slice();
+      if (filter !== 'all') items = items.filter(m => (m.rank||'member') === filter);
+      if (term) items = items.filter(m => String(m.nick||'').toLowerCase().includes(term));
+      const mode = sort?.value || 'role';
+      items.sort((a,b)=>{
+        if (mode==='name') return String(a.nick||'').localeCompare(String(b.nick||''),'ru');
+        if (mode==='new') return String(b.joinedAt||b.id||'').localeCompare(String(a.joinedAt||a.id||''));
+        return (roleOrder[a.rank]??9)-(roleOrder[b.rank]??9) || String(a.nick||'').localeCompare(String(b.nick||''),'ru');
+      });
+      list.innerHTML = items.map(m => `
+        <article class="card card--hover member-card reveal is-visible">
+          ${avatarImg(m.nick)}
+          <div style="min-width:0;flex:1">
+            <button class="copy-nick member-card__nick" type="button" data-copy-nick="${esc(m.nick)}" title="Скопировать ник">${esc(m.nick)}</button>
+            <div><span class="member-card__role">${esc(roleLabel(m.rank))}</span></div>
+            <div class="member-card__meta">
+              ${m.joinedAt ? `<div>В клане с: ${esc(dateRu(m.joinedAt))}</div>` : ''}
+              ${m.note ? `<div>${esc(m.note)}</div>` : ''}
+              ${Array.isArray(m.achievements) && m.achievements.length ? `<div>Отметки: ${esc(m.achievements.join(', '))}</div>` : ''}
+            </div>
+          </div>
+        </article>`).join('');
+      const empty = $('clan-page-empty');
+      if (empty) empty.hidden = items.length !== 0;
+    };
+    chips.forEach(ch => ch.addEventListener('click', () => { chips.forEach(c=>c.classList.remove('is-active')); ch.classList.add('is-active'); filter = ch.dataset.filter || 'all'; draw(); }));
+    search?.addEventListener('input', draw);
+    sort?.addEventListener('change', draw);
+    draw();
+  }
+
+  function renderNewsPage() {
+    const list = $('news-page-list');
+    if (!list) return;
+    const items = getNews().slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+    const id = new URLSearchParams(location.search).get('id');
+    const detail = $('news-detail');
+    if (id && detail) {
+      const n = items.find(x => String(x.id) === String(id));
+      if (n) {
+        detail.hidden = false;
+        detail.innerHTML = `
+          <article class="card">
+            ${n.image ? `<img class="news-card__image" src="${esc(n.image)}" alt="${esc(n.title||'Новость')}" style="aspect-ratio:21/9">` : ''}
+            <div class="news-card__meta"><span class="badge badge--muted">${esc(newsType(n.type))}</span><span>${esc(dateRu(n.date))}</span></div>
+            <h2 style="margin-bottom:14px;">${esc(n.title||'Без названия')}</h2>
+            <p class="card__text" style="white-space:pre-line;font-size:16px;">${esc(n.text||'')}</p>
+            <div class="news-card__actions"><a class="btn btn--ghost btn--small" href="news.html">← Все новости</a></div>
+          </article>`;
+      }
+    }
+    list.innerHTML = items.length ? items.map(n => `
+      <article class="card card--hover reveal is-visible">
+        ${n.image ? `<img class="news-card__image" src="${esc(n.image)}" alt="${esc(n.title||'Новость')}" loading="lazy">` : ''}
+        <div class="news-card__meta"><span class="badge badge--muted">${esc(newsType(n.type))}</span><span>${esc(dateRu(n.date))}</span></div>
+        <h3 class="news-card__title">${esc(n.title||'Без названия')}</h3>
+        <p class="news-card__text">${esc(String(n.text||'').slice(0,160))}${String(n.text||'').length>160?'…':''}</p>
+        <div class="news-card__actions"><a class="btn btn--ghost btn--small" href="news.html?id=${encodeURIComponent(n.id)}">Подробнее</a></div>
+      </article>`).join('') : '<div class="empty-state">Новостей пока нет. Публикации появятся здесь после добавления через панель управления.</div>';
+  }
+
+  function renderCompetitionsPage() {
+    const root = $('competitions-page-list');
+    if (!root) return;
+    const items = getComps().slice().sort((a,b)=>String(b.date||b.id||'').localeCompare(String(a.date||a.id||'')));
+    const groups = [
+      {key:'active', title:'Активные соревнования', match:s=>['active','current'].includes(s)},
+      {key:'planned', title:'Предстоящие', match:s=>['planned','pending','upcoming',''].includes(s)},
+      {key:'done', title:'Завершённые', match:s=>['done','finished','past'].includes(s)},
+    ];
+    root.innerHTML = groups.map(g => {
+      const list = items.filter(c => g.match(String(c.status||'').toLowerCase()));
+      return `<div style="margin-top:28px;">
+        <div class="section-head"><div><span class="eyebrow">${esc(g.title)}</span><h2>${esc(g.title)}</h2></div></div>
+        ${list.length ? `<div class="grid grid--2">${list.map(c => `
+          <article class="card card--hover reveal is-visible">
+            ${c.image ? `<img class="news-card__image" src="${esc(c.image)}" alt="${esc(c.name||'Соревнование')}" loading="lazy">` : ''}
+            <div class="news-card__meta"><span class="badge ${g.key==='active'?'':'badge--muted'}">${esc(compStatus(c.status))}</span><span>${esc(c.date ? dateRu(c.date) : (c.place ? `Место: ${esc(c.place)}` : 'Дата не указана'))}</span></div>
+            <h3 class="news-card__title">${esc(c.name||'Соревнование')}</h3>
+            <p class="news-card__text">${esc(c.result || c.description || 'Описание будет добавлено.')}</p>
+            <div class="member-card__meta" style="margin-top:12px;">
+              ${c.prize ? `<div>Призовой фонд: ${esc(c.prize)}</div>` : ''}
+              ${c.winner ? `<div>Победитель: ${esc(c.winner)}</div>` : ''}
+              ${c.place ? `<div>Место/результат: ${esc(c.place)}</div>` : ''}
+            </div>
+          </article>`).join('')}</div>` : `<div class="empty-state">В этом разделе пока нет соревнований.</div>`}
+      </div>`;
+    }).join('');
+  }
+
+  function renderStatsPage() {
+    const d = getDb(); const stats=d.stats||{}; const members=getMembers();
+    const byId=(id,v)=>{const el=$(id); if(el) el.textContent=v;};
+    byId('stats-rating', stats.ranking ? `#${fmtN(stats.ranking)}` : '—');
+    byId('stats-level', fmtN(stats.level || 0));
+    byId('stats-exp', fmtN(stats.exp || 0));
+    byId('stats-next', fmtN(stats.expToNext || 0));
+    byId('stats-members', fmtN(stats.members || members.length || 0));
+    byId('stats-active', stats.active ? fmtN(stats.active) : '—');
+    byId('stats-achievements', fmtN((d.achievements||[]).length));
+    byId('stats-competitions', fmtN((d.competitions||[]).length));
+    const hist = Array.isArray(d.history) ? d.history.slice().reverse() : [];
+    const chart = $('stats-chart');
+    if (chart) {
+      if (!hist.length) { chart.innerHTML = '<div class="empty-state">Истории рейтинга/уровня пока нет. Добавьте записи в панели управления.</div>'; }
+      else {
+        const max = Math.max(...hist.map(h=>Number(h.exp||0)), 1);
+        const points = hist.map((h,i)=>{
+          const x = 40 + (i*(520/Math.max(hist.length-1,1)));
+          const y = 180 - ((Number(h.exp||0)/max)*130);
+          return `${x},${y}`;
+        }).join(' ');
+        chart.innerHTML = `<svg viewBox="0 0 600 220" width="100%" height="220" role="img" aria-label="График опыта">
+          <line x1="40" y1="20" x2="40" y2="180" stroke="rgba(248,242,242,.25)" />
+          <line x1="40" y1="180" x2="580" y2="180" stroke="rgba(248,242,242,.25)" />
+          <polyline fill="none" stroke="#D3172A" stroke-width="3" points="${points}" />
+          ${hist.map((h,i)=>{const x=40+(i*(520/Math.max(hist.length-1,1))); const y=180-((Number(h.exp||0)/max)*130); return `<circle cx="${x}" cy="${y}" r="4" fill="#F8F2F2"><title>${esc(dateRu(h.date))}: ${esc(fmtN(h.exp))} XP</title></circle>`;}).join('')}
+        </svg><div class="muted" style="margin-top:8px;font-size:13px;">График построен по истории уровня/опыта из базы данных.</div>`;
+      }
+    }
+    const tbody = $('stats-members-body');
+    if (tbody) {
+      const rows = members.slice().sort((a,b)=>(roleOrder[a.rank]??9)-(roleOrder[b.rank]??9)||String(a.nick||'').localeCompare(String(b.nick||''),'ru'));
+      tbody.innerHTML = rows.length ? rows.map((m,i)=>`<tr><td>${i+1}</td><td>${esc(m.nick||'')}</td><td>${esc(roleLabel(m.rank))}</td><td>${esc(m.joinedAt?dateRu(m.joinedAt):'—')}</td><td>${esc(Array.isArray(m.achievements)&&m.achievements.length?m.achievements.join(', '):'—')}</td></tr>`).join('')
+        : '<tr><td colspan="5" class="muted">Состав пока пуст.</td></tr>';
+    }
+  }
+
+  function renderExtrasPage() {
+    const d=getDb();
+    const mount=(id, items, html, empty)=>{
+      const el=$(id); if(!el) return;
+      el.innerHTML = items && items.length ? items.map(html).join('') : `<div class="empty-state">${esc(empty)}</div>`;
+    };
+    mount('extras-achievements', d.achievements||[], a=>`<article class="card reveal is-visible"><div class="news-card__meta"><span class="badge badge--muted">Достижение</span><span>${esc(dateRu(a.date))}</span></div><h3 class="card__title">${esc(a.name||a.title||'Достижение')}</h3><p class="card__text">${esc(a.description||'')}</p></article>`, 'Достижения пока не добавлены.');
+    mount('extras-history', d.history||[], h=>`<article class="card reveal is-visible"><div class="news-card__meta"><span class="badge badge--muted">${esc(dateRu(h.date))}</span><span>Уровень ${esc(h.level||'—')}</span></div><h3 class="card__title">${esc(h.note||'Событие клана')}</h3><p class="card__text">Опыт: ${esc(fmtN(h.exp||0))} XP</p></article>`, 'История пока пуста.');
+    mount('extras-wipes', d.wipes||[], w=>`<article class="card reveal is-visible"><div class="news-card__meta"><span class="badge badge--muted">Вайп</span><span>${esc(dateRu(w.date))}</span></div><h3 class="card__title">${esc(w.title||'Вайп')}</h3><p class="card__text">${esc(w.note||w.result||w.reason||'Без описания')}</p></article>`, 'Записей о вайпах пока нет.');
+    mount('extras-diplomacy', d.diplomacy||[], x=>`<article class="card reveal is-visible"><div class="news-card__meta"><span class="badge ${String(x.status||'').toLowerCase().includes('союз')?'':'badge--muted'}">${esc(x.status||'Нейтралитет')}</span></div><h3 class="card__title">${esc(x.clan||x.name||'Клан')}</h3><p class="card__text">${esc(x.note||x.description||'')}</p></article>`, 'Дипломатические записи пока не добавлены.');
+    mount('extras-honor', d.honor||[], h=>`<article class="card reveal is-visible member-card">${avatarImg(h.nick||h.name||'Steve')}<div><div class="member-card__nick">${esc(h.nick||h.name||'Участник')}</div><div class="member-card__meta">${esc(h.note||h.reason||'Заслуга перед кланом')}</div></div></article>`, 'Доска почёта пока пуста.');
+  }
+
+  function renderAccountPage() {
+    const root = $('account-page');
+    if (!root) return;
+    const status = $('account-status');
+    const gate = $('account-gate');
+    const content = $('account-content');
+    const sessionUser = (typeof cloudUser !== 'undefined' && cloudUser) ? cloudUser : null;
+    const profile = (typeof cloudProfile !== 'undefined' && cloudProfile) ? cloudProfile : null;
+    if (!sessionUser) {
+      if (gate) gate.hidden = false;
+      if (content) content.hidden = true;
+      return;
+    }
+    if (gate) gate.hidden = true;
+    if (content) content.hidden = false;
+    const nick = profile?.nick || sessionUser.user_metadata?.nick || sessionUser.email?.split('@')[0] || 'Пользователь';
+    byId('account-nick', nick);
+    byId('account-email', sessionUser.email || '—');
+    byId('account-role', roleLabel(profile?.role || 'member'));
+    byId('account-created', dateRu(sessionUser.created_at));
+    byId('account-status-text', 'Активен');
+    const avatarEl = $('account-avatar');
+    if (avatarEl) { avatarEl.src = avatar(nick); avatarEl.alt = `Аватар ${nick}`; }
+
+    const myApps = getApps().filter(a => String(a.user_id||'') === String(sessionUser.id));
+    const appsBox = $('account-apps');
+    if (appsBox) appsBox.innerHTML = myApps.length ? myApps.map(a => `<div class="admin-item"><div><div class="admin-item__main">${esc(a.nick||nick)}</div><div class="admin-item__meta">${esc(dateRu(a.created_at||a.date))}</div></div><span class="badge badge--muted">${esc(({new:'Новая',accepted:'Принята',declined:'Отклонена',review:'На рассмотрении'})[a.status] || 'Новая')}</span></div>`).join('') : '<div class="empty-state">Заявок пока нет.</div>';
+
+    const logout = $('account-logout');
+    if (logout) logout.onclick = async () => { try { await supabaseClient.auth.signOut(); location.href='index.html'; } catch(e){ toast('Не удалось выйти'); } };
+
+    const saveNick = $('account-save-nick');
+    if (saveNick) saveNick.onclick = async () => {
+      const newNick = $('account-nick-input')?.value?.trim();
+      if (!newNick) return toast('Введите ник');
+      try {
+        const { error } = await supabaseClient.from('epsilon_profiles').update({ nick: newNick }).eq('id', sessionUser.id);
+        if (error) throw error;
+        toast('Профиль обновлён');
+        await (typeof applyCloudSession === 'function' ? applyCloudSession((await supabaseClient.auth.getSession()).data.session) : null);
+        renderAccountPage();
+      } catch(e) { console.error(e); toast('Не удалось сохранить профиль (проверьте права в Supabase).'); }
+    };
+
+    const changePass = $('account-change-pass');
+    if (changePass) changePass.onclick = async () => {
+      const pass = $('account-new-password')?.value || '';
+      if (pass.length < 6) return toast('Пароль должен быть не короче 6 символов');
+      try { const { error } = await supabaseClient.auth.updateUser({ password: pass }); if (error) throw error; $('account-new-password').value=''; toast('Пароль обновлён'); }
+      catch(e){ console.error(e); toast('Не удалось изменить пароль. Возможно, нужно выполнить повторный вход.'); }
+    };
+  }
+
+  function wireCommon() {
+    document.addEventListener('click', (e) => {
+      const copy = e.target.closest('[data-copy-nick]');
+      if (copy) { copyText(copy.getAttribute('data-copy-nick')||''); }
+    });
+    // password toggles
+    qa('[data-toggle-password]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-toggle-password');
+        const input = $(id);
+        if (!input) return;
+        input.type = input.type === 'password' ? 'text' : 'password';
+        btn.textContent = input.type === 'password' ? 'Показать' : 'Скрыть';
+      });
+    });
+    // auth reset
+    const resetBtn = $('auth-reset');
+    if (resetBtn) resetBtn.addEventListener('click', async () => {
+      if (!window.supabaseClient) return toast('Supabase не подключён');
+      const email = $('auth-email')?.value?.trim();
+      if (!email) return toast('Введите email для восстановления');
+      try {
+        const redirectTo = location.origin + location.pathname.replace(/[^/]+$/, '') + 'auth.html?mode=recovery';
+        const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+        if (error) throw error;
+        toast('Письмо для восстановления отправлено (если email существует).');
+      } catch(e) { console.error(e); toast('Не удалось отправить письмо восстановления.'); }
+    });
+    // auth recovery apply
+    const recoveryBtn = $('auth-apply-recovery');
+    if (recoveryBtn) recoveryBtn.addEventListener('click', async () => {
+      const pass = $('auth-new-password')?.value || '';
+      if (pass.length < 6) return toast('Пароль должен быть не короче 6 символов');
+      try { const { error } = await supabaseClient.auth.updateUser({ password: pass }); if (error) throw error; toast('Пароль обновлён. Теперь можно войти.'); }
+      catch(e){ console.error(e); toast('Не удалось обновить пароль.'); }
+    });
+  }
+
+  function renderDashboard() {
+    const d=getDb();
+    const by=(id,v)=>{const el=$(id); if(el) el.textContent=v;};
+    by('dash-members', fmtN((d.members||[]).length));
+    by('dash-apps', fmtN((d.applications||[]).length));
+    by('dash-news', fmtN((d.news||[]).length));
+    by('dash-comps', fmtN((d.competitions||[]).length));
+  }
+  function rerenderV2() {
+    try { renderHome(); } catch(e){ console.warn('home',e); }
+    try { renderClanPage(); } catch(e){ console.warn('clan',e); }
+    try { renderNewsPage(); } catch(e){ console.warn('news',e); }
+    try { renderCompetitionsPage(); } catch(e){ console.warn('comps',e); }
+    try { renderStatsPage(); } catch(e){ console.warn('stats',e); }
+    try { renderExtrasPage(); } catch(e){ console.warn('extras',e); }
+    try { renderAccountPage(); } catch(e){ console.warn('account',e); }
+    try { renderDashboard(); } catch(e){ console.warn('dash',e); }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    wireCommon();
+    rerenderV2();
+    setTimeout(rerenderV2, 600);
+    setTimeout(rerenderV2, 1800);
+  });
+  window.addEventListener('load', rerenderV2);
 })();
