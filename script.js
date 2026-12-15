@@ -173,6 +173,9 @@
 
   const loadAdminSession = () => readJSON(ADMIN_SESSION_KEY, null);
   const saveAdminSession = (s) => { try { if (s) localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(ADMIN_SESSION_KEY); } catch (e) { console.error(e); } };
+  const syncAdminSessionFromProfile = () => {
+    /* cloud admin rights are derived from cloudProfile dynamically in getAdminSession() */
+  };
   const getAdminSession = () => {
     if (cloudEnabled) {
       const role = effectiveProfileRole(cloudProfile) || trustedRoleForProfile(null);
@@ -569,6 +572,7 @@
         db = { ...DEFAULT_DB(), ...cloud, applications: db.applications || [], journal: db.journal || [] };
         saveJSON(DB_KEY, db);
         rerenderAll();
+        try { if (typeof window.__epsRerenderV2 === 'function') window.__epsRerenderV2(); } catch(e) {}
       } else {
         // Старое состояние EPSILON или пустое состояние — используем новые дефолты Bleach.
         db = { ...DEFAULT_DB(), applications: db.applications || [], journal: db.journal || [] };
@@ -1650,12 +1654,22 @@ const mountAccountLink = () => {
   const avatarImg = (nick, cls='member-avatar') => `<img class="${cls}" src="${avatar(nick)}" alt="Аватар ${esc(nick)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="${cls}" style="display:none">${esc(String(nick||'?').slice(0,1).toUpperCase())}</div>`;
   const newsType = (t) => ({announcement:'Объявление', update:'Обновление', result:'Соревнование', roster:'Событие', event:'Событие', important:'Важная информация', recruitment:'Объявление'})[t] || 'Объявление';
   const compStatus = (s) => ({active:'Активное', planned:'Предстоящее', pending:'Предстоящее', done:'Завершённое', finished:'Завершённое'})[s] || 'Предстоящее';
-  const getDb = () => (typeof db !== 'undefined' && db) ? db : {clan:{},stats:{},members:[],news:[],competitions:[],applications:[],achievements:[],history:[],wipes:[],diplomacy:[],honor:[]};
+  const getDb = () => {
+    try {
+      const S = window.epsState;
+      if (S && S.db) return S.db;
+    } catch(e) {}
+    try {
+      const raw = localStorage.getItem('bleach_site_db_v1');
+      if (raw) return JSON.parse(raw);
+    } catch(e) {}
+    return {clan:{},stats:{},members:[],news:[],competitions:[],applications:[],achievements:[],history:[],wipes:[],diplomacy:[],honor:[]};
+  };
   const getMembers = () => Array.isArray(getDb().members) ? getDb().members : [];
   const getNews = () => Array.isArray(getDb().news) ? getDb().news : [];
   const getComps = () => Array.isArray(getDb().competitions) ? getDb().competitions : [];
   const getApps = () => Array.isArray(getDb().applications) ? getDb().applications : [];
-  const toast = (msg) => { try { if (typeof showToast === 'function') return showToast(msg); } catch(e){} console.log(msg); };
+  const toast = (msg) => { try { const S = window.epsState; if (S && typeof S.toast === 'function') return S.toast(msg); } catch(e){} console.log(msg); };
   const copyText = async (text) => { try { await navigator.clipboard.writeText(text); toast('Ник скопирован'); } catch(e){ toast('Не удалось скопировать'); } };
 
   const byId=(id,v)=>{const el=$(id); if(el) el.textContent=v;};
