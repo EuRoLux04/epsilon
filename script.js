@@ -677,16 +677,25 @@ const mountAccountLink = () => {
         .eq('id', cloudUser.id)
         .maybeSingle();
       if (!error) cloudProfile = data;
+      if (!cloudProfile) {
+        // fallback for old/broken profile rows: keep local admin by trusted nick
+        const nick = String(cloudUser.user_metadata?.nick || cloudUser.email?.split('@')[0] || '');
+        cloudProfile = { id: cloudUser.id, nick, role: trustedRoleForProfile({ nick, role: 'member' }) || 'member' };
+      }
+      // ensure admin session is synced before loading cloud data
+      syncAdminSessionFromProfile();
       if (getAdminSession()) {
         await loadCloudProfiles();
         await loadCloudApplications();
       }
       await loadMyApplication();
+    } else {
+      syncAdminSessionFromProfile();
     }
     updateAccountLink();
     applyAdminAccess();
     updateJoinAccess();
-    try { if (typeof window.__epsRerenderV2 === 'function') window.__epsRerenderV2(); } catch(e) {}
+    try { window.dispatchEvent(new CustomEvent('eps:session')); if (typeof window.__epsRerenderV2 === 'function') window.__epsRerenderV2(); } catch(e) {}
   };
 
   const lockDiscord = () => {
@@ -1586,16 +1595,22 @@ const mountAccountLink = () => {
         } catch (err) { console.error(err); }
       };
       bootstrapCloud();
-      supabaseClient.auth.onAuthStateChange((event, session) => {
-        if (session) applyCloudSession(session);
-        else {
-          cloudUser = null;
-          cloudProfile = null;
-          cloudProfileList = [];
-          updateAccountLink();
-          applyAdminAccess();
-          updateJoinAccess();
-        }
+      supabaseClient.auth.onAuthStateChange(async (event, session) => {
+        try {
+          if (session) {
+            await applyCloudSession(session);
+            if (getAdminSession()) { await loadCloudProfiles(); await loadCloudApplications(); }
+          } else {
+            cloudUser = null;
+            cloudProfile = null;
+            cloudProfileList = [];
+            syncAdminSessionFromProfile();
+            updateAccountLink();
+            applyAdminAccess();
+            updateJoinAccess();
+            try { window.dispatchEvent(new CustomEvent('eps:session')); if (typeof window.__epsRerenderV2 === 'function') window.__epsRerenderV2(); } catch(e) {}
+          }
+        } catch (err) { console.error(err); }
       });
     }
   };
