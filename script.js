@@ -2053,3 +2053,356 @@ const mountAccountLink = () => {
   window.addEventListener('load', rerenderV2);
   window.__epsRerenderV2 = rerenderV2;
 })();
+
+/* BLEACH_SUGGESTIONS_FORUM */
+(() => {
+  const listEl = document.getElementById('suggestions-list');
+  if (!listEl) return;
+
+  const CATEGORY_LABELS = { events: 'Ивенты', site: 'Сайт', clan: 'Клан', other: 'Другое' };
+  const STATUS_LABELS = { new: 'Новая', review: 'На рассмотрении', accepted: 'Принята', declined: 'Отклонена', done: 'Реализована' };
+  const STATUS_BADGES = { new: 'badge', review: 'badge badge--warn', accepted: 'badge badge--ok', declined: 'badge badge--danger', done: 'badge badge--ok' };
+  const STAFF_ROLES = ['head', 'deputy', 'developer'];
+  const TRUSTED_ROLES = { kv1nsi: 'head', alsu: 'deputy', eurolux_: 'developer', 'eurolux-dev': 'developer' };
+
+  const $ = (id) => document.getElementById(id);
+  const state = () => window.epsState || {};
+  const supa = () => state().supabase || window.supabaseClient || null;
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const fmtDate = (v) => {
+    if (!v) return '—';
+    const d = new Date(v);
+    if (Number.isNaN(d.getTime())) return String(v);
+    return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ', ' +
+      d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  };
+  const avatarUrl = (nick) => 'https://mc-heads.net/avatar/' + encodeURIComponent(String(nick || 'Steve').trim() || 'Steve') + '/48';
+  const toast = (msg) => {
+    try {
+      const t = state().toast;
+      if (typeof t === 'function') return t(msg);
+    } catch (e) {}
+    console.log(msg);
+  };
+  const setStatus = (id, msg, type) => {
+    const el = $(id);
+    if (!el) return;
+    el.textContent = msg || '';
+    el.classList.remove('is-error', 'is-success');
+    if (type === 'error') el.classList.add('is-error');
+    if (type === 'success') el.classList.add('is-success');
+  };
+  const currentUser = () => state().user || null;
+  const currentProfile = () => state().profile || null;
+  const nickOf = (user, profile) => String(
+    (profile && profile.nick) ||
+    (user && user.user_metadata && user.user_metadata.nick) ||
+    (user && user.email ? user.email.split('@')[0] : '') ||
+    'Игрок'
+  ).trim() || 'Игрок';
+  const roleOf = () => {
+    const p = currentProfile();
+    if (p && STAFF_ROLES.includes(p.role)) return p.role;
+    const u = currentUser();
+    const nick = String((p && p.nick) || (u && u.user_metadata && u.user_metadata.nick) || (u && u.email ? u.email.split('@')[0] : '')).trim().toLowerCase();
+    if (TRUSTED_ROLES[nick]) return TRUSTED_ROLES[nick];
+    return (p && p.role) || 'member';
+  };
+  const isStaff = () => STAFF_ROLES.includes(roleOf());
+
+  let suggestions = [];
+  let repliesBySuggestion = new Map();
+  let activeFilter = 'all';
+  const expanded = new Set();
+  let isLoading = false;
+
+  const updateAuthUI = () => {
+    const user = currentUser();
+    const form = $('suggestion-form');
+    const cta = $('suggestion-auth-cta');
+    const note = $('suggestion-author-note');
+    if (!form || !cta) return;
+    if (user) {
+      form.hidden = false;
+      cta.hidden = true;
+      if (note) note.textContent = 'Публикация от имени: ' + nickOf(user, currentProfile());
+    } else {
+      form.hidden = true;
+      cta.hidden = false;
+      if (note) note.textContent = '';
+    }
+  };
+
+  const renderList = () => {
+    const user = currentUser();
+    const staff = isStaff();
+    const filtered = suggestions.filter((s) => activeFilter === 'all' || s.category === activeFilter);
+    if (!filtered.length) {
+      listEl.innerHTML = '<div class="empty-state">' + (suggestions.length
+        ? 'В этой категории пока нет предложений.'
+        : 'Пока нет предложений. Станьте первым, кто предложит идею для клана!') + '</div>';
+      return;
+    }
+
+    listEl.innerHTML = filtered.map((s) => {
+      const replies = repliesBySuggestion.get(s.id) || [];
+      const isOpen = expanded.has(s.id);
+      const canDelete = staff || (user && s.author_id === user.id);
+      const status = STATUS_LABELS[s.status] ? s.status : 'new';
+      const category = CATEGORY_LABELS[s.category] ? s.category : 'other';
+      const repliesHtml = replies.map((r) => {
+        const canDeleteReply = staff || (user && r.author_id === user.id);
+        return '<div class="forum-reply" data-reply-id="' + esc(r.id) + '">' +
+          '<div class="forum-reply__head"><span><span class="forum-reply__nick">' + esc(r.author_nick || 'Игрок') + '</span> · ' + esc(fmtDate(r.created_at)) + '</span>' +
+          (canDeleteReply ? '<button class="btn btn--danger btn--small" type="button" data-reply-delete="' + esc(r.id) + '">Удалить</button>' : '') +
+          '</div><div class="forum-reply__body">' + esc(r.body || '') + '</div></div>';
+      }).join('');
+      const replyForm = user
+        ? '<form class="forum-reply-form" data-reply-form="' + esc(s.id) + '">' +
+          '<textarea class="forum-reply-input" data-reply-input="' + esc(s.id) + '" rows="2" maxlength="2000" placeholder="Написать ответ..." required></textarea>' +
+          '<div><button class="btn btn--primary btn--small" type="submit">Ответить</button></div></form>'
+        : '<p class="forum-reply-login">Чтобы ответить, <a href="auth.html?next=suggestions.html">войдите в аккаунт</a>.</p>';
+      const staffControls = staff
+        ? '<select class="forum-status-select" data-suggestion-status="' + esc(s.id) + '" aria-label="Статус предложения">' +
+          Object.keys(STATUS_LABELS).map((k) => '<option value="' + k + '"' + (k === status ? ' selected' : '') + '>' + esc(STATUS_LABELS[k]) + '</option>').join('') +
+          '</select><button class="btn btn--ghost btn--small" type="button" data-suggestion-save-status="' + esc(s.id) + '">Сохранить статус</button>'
+        : '';
+      const deleteBtn = canDelete
+        ? '<button class="btn btn--danger btn--small" type="button" data-suggestion-delete="' + esc(s.id) + '">Удалить</button>'
+        : '';
+      return '<article class="card forum-item" data-id="' + esc(s.id) + '" data-category="' + category + '" data-status="' + status + '">' +
+        '<div class="forum-item__head"><div class="forum-item__author">' +
+        '<img class="forum-avatar" src="' + esc(avatarUrl(s.author_nick)) + '" alt="" loading="lazy">' +
+        '<div><div class="forum-item__nick">' + esc(s.author_nick || 'Игрок') + '</div>' +
+        '<div class="forum-item__meta"><span>' + esc(fmtDate(s.created_at)) + '</span><span>·</span><span>' + esc(CATEGORY_LABELS[category]) + '</span></div></div></div>' +
+        '<span class="' + STATUS_BADGES[status] + '">' + esc(STATUS_LABELS[status]) + '</span></div>' +
+        '<h3 class="forum-item__title">' + esc(s.title || '') + '</h3>' +
+        '<div class="forum-item__body">' + esc(s.body || '') + '</div>' +
+        '<div class="forum-item__footer">' +
+        '<button class="btn btn--ghost btn--small" type="button" data-suggestion-replies="' + esc(s.id) + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '">Ответы (' + replies.length + ')</button>' +
+        '<div class="forum-item__actions">' + staffControls + deleteBtn + '</div></div>' +
+        '<div class="forum-replies" data-replies-for="' + esc(s.id) + '"' + (isOpen ? '' : ' hidden') + '>' +
+        '<div class="forum-replies__list">' + (repliesHtml || '<div class="forum-reply-login">Ответов пока нет.</div>') + '</div>' + replyForm + '</div>' +
+        '</article>';
+    }).join('');
+  };
+
+  const loadForum = async (options = {}) => {
+    const silent = Boolean(options.silent);
+    const client = supa();
+    if (!client) {
+      setStatus('suggestions-status', 'Supabase недоступен — проверьте подключение и обновите страницу.', 'error');
+      listEl.innerHTML = '<div class="empty-state">Не удалось подключиться к базе.</div>';
+      return;
+    }
+    if (isLoading) return;
+    isLoading = true;
+    if (!silent) setStatus('suggestions-status', 'Загрузка предложений...', '');
+    try {
+      const [sRes, rRes] = await Promise.all([
+        client.from('epsilon_suggestions').select('*').order('created_at', { ascending: false }),
+        client.from('epsilon_suggestion_replies').select('*').order('created_at', { ascending: true })
+      ]);
+      if (sRes.error) throw sRes.error;
+      if (rRes.error) throw rRes.error;
+      suggestions = Array.isArray(sRes.data) ? sRes.data : [];
+      repliesBySuggestion = new Map();
+      for (const r of (rRes.data || [])) {
+        if (!repliesBySuggestion.has(r.suggestion_id)) repliesBySuggestion.set(r.suggestion_id, []);
+        repliesBySuggestion.get(r.suggestion_id).push(r);
+      }
+      setStatus('suggestions-status', '', '');
+      renderList();
+    } catch (err) {
+      console.error('suggestions load', err);
+      const msg = (err && (err.message || err.details)) || String(err);
+      setStatus('suggestions-status', 'Не удалось загрузить предложки: ' + msg, 'error');
+      listEl.innerHTML = '<div class="empty-state">Ошибка загрузки предложений. Попробуйте обновить страницу.</div>';
+    } finally {
+      isLoading = false;
+    }
+  };
+
+  const form = $('suggestion-form');
+  if (form) {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const user = currentUser();
+      if (!user) { toast('Войдите в аккаунт, чтобы предложить идею'); return; }
+      const titleEl = $('suggestion-title');
+      const categoryEl = $('suggestion-category');
+      const bodyEl = $('suggestion-body');
+      const title = (titleEl && titleEl.value || '').trim();
+      const body = (bodyEl && bodyEl.value || '').trim();
+      const category = (categoryEl && categoryEl.value) || 'other';
+      if (title.length < 3) { setStatus('suggestion-form-status', 'Заголовок должен быть не короче 3 символов.', 'error'); return; }
+      if (body.length < 5) { setStatus('suggestion-form-status', 'Описание должно быть не короче 5 символов.', 'error'); return; }
+      const btn = $('suggestion-submit');
+      if (btn) { btn.disabled = true; btn.textContent = 'Публикуем...'; }
+      setStatus('suggestion-form-status', 'Отправляем предложение...', '');
+      try {
+        const client = supa();
+        if (!client) throw new Error('Supabase недоступен');
+        const nick = nickOf(user, currentProfile());
+        const { error } = await client.from('epsilon_suggestions').insert({
+          author_id: user.id,
+          author_nick: nick,
+          title,
+          body,
+          category
+        });
+        if (error) throw error;
+        if (titleEl) titleEl.value = '';
+        if (bodyEl) bodyEl.value = '';
+        if (categoryEl) categoryEl.value = 'events';
+        setStatus('suggestion-form-status', 'Предложение опубликовано!', 'success');
+        toast('Предложение опубликовано');
+        await loadForum({ silent: true });
+      } catch (err) {
+        console.error('suggestion create', err);
+        const msg = (err && (err.message || err.details)) || String(err);
+        setStatus('suggestion-form-status', 'Не удалось отправить: ' + msg, 'error');
+        toast('Не удалось отправить предложение: ' + msg);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Опубликовать'; }
+      }
+    });
+  }
+
+  listEl.addEventListener('click', async (e) => {
+    const toggleBtn = e.target.closest('[data-suggestion-replies]');
+    if (toggleBtn) {
+      const id = toggleBtn.dataset.suggestionReplies;
+      if (expanded.has(id)) expanded.delete(id); else expanded.add(id);
+      renderList();
+      return;
+    }
+
+    const saveStatusBtn = e.target.closest('[data-suggestion-save-status]');
+    if (saveStatusBtn) {
+      const id = saveStatusBtn.dataset.suggestionSaveStatus;
+      const select = listEl.querySelector('[data-suggestion-status="' + id + '"]');
+      if (!select) return;
+      const newStatus = select.value;
+      if (!STATUS_LABELS[newStatus]) return;
+      saveStatusBtn.disabled = true;
+      try {
+        const client = supa();
+        if (!client) throw new Error('Supabase недоступен');
+        const { error } = await client.from('epsilon_suggestions')
+          .update({ status: newStatus, updated_at: new Date().toISOString() })
+          .eq('id', id);
+        if (error) throw error;
+        toast('Статус обновлён: ' + STATUS_LABELS[newStatus]);
+        await loadForum({ silent: true });
+      } catch (err) {
+        console.error('suggestion status', err);
+        toast('Не удалось обновить статус: ' + ((err && (err.message || err.details)) || err));
+      } finally {
+        saveStatusBtn.disabled = false;
+      }
+      return;
+    }
+
+    const deleteSuggestionBtn = e.target.closest('[data-suggestion-delete]');
+    if (deleteSuggestionBtn) {
+      const id = deleteSuggestionBtn.dataset.suggestionDelete;
+      if (!window.confirm('Удалить это предложение и все ответы в нём?')) return;
+      deleteSuggestionBtn.disabled = true;
+      try {
+        const client = supa();
+        if (!client) throw new Error('Supabase недоступен');
+        const { error } = await client.from('epsilon_suggestions').delete().eq('id', id);
+        if (error) throw error;
+        expanded.delete(id);
+        toast('Предложение удалено');
+        await loadForum({ silent: true });
+      } catch (err) {
+        console.error('suggestion delete', err);
+        toast('Не удалось удалить предложение: ' + ((err && (err.message || err.details)) || err));
+      } finally {
+        deleteSuggestionBtn.disabled = false;
+      }
+      return;
+    }
+
+    const deleteReplyBtn = e.target.closest('[data-reply-delete]');
+    if (deleteReplyBtn) {
+      const id = deleteReplyBtn.dataset.replyDelete;
+      if (!window.confirm('Удалить этот ответ?')) return;
+      deleteReplyBtn.disabled = true;
+      try {
+        const client = supa();
+        if (!client) throw new Error('Supabase недоступен');
+        const { error } = await client.from('epsilon_suggestion_replies').delete().eq('id', id);
+        if (error) throw error;
+        toast('Ответ удалён');
+        await loadForum({ silent: true });
+      } catch (err) {
+        console.error('reply delete', err);
+        toast('Не удалось удалить ответ: ' + ((err && (err.message || err.details)) || err));
+      } finally {
+        deleteReplyBtn.disabled = false;
+      }
+    }
+  });
+
+  listEl.addEventListener('submit', async (e) => {
+    const replyForm = e.target.closest('form[data-reply-form]');
+    if (!replyForm) return;
+    e.preventDefault();
+    const user = currentUser();
+    if (!user) { toast('Войдите в аккаунт, чтобы ответить'); return; }
+    const sid = replyForm.dataset.replyForm;
+    const input = replyForm.querySelector('[data-reply-input]');
+    const body = (input && input.value || '').trim();
+    if (body.length < 1) { toast('Напишите текст ответа'); return; }
+    const btn = replyForm.querySelector('button[type="submit"]');
+    if (btn) { btn.disabled = true; btn.textContent = 'Отправляем...'; }
+    try {
+      const client = supa();
+      if (!client) throw new Error('Supabase недоступен');
+      const nick = nickOf(user, currentProfile());
+      const { error } = await client.from('epsilon_suggestion_replies').insert({
+        suggestion_id: sid,
+        author_id: user.id,
+        author_nick: nick,
+        body
+      });
+      if (error) throw error;
+      if (input) input.value = '';
+      expanded.add(sid);
+      toast('Ответ отправлен');
+      await loadForum({ silent: true });
+    } catch (err) {
+      console.error('reply create', err);
+      toast('Не удалось отправить ответ: ' + ((err && (err.message || err.details)) || err));
+      if (btn) { btn.disabled = false; btn.textContent = 'Ответить'; }
+    }
+  });
+
+  const refreshBtn = $('suggestions-refresh');
+  if (refreshBtn) refreshBtn.addEventListener('click', () => { updateAuthUI(); loadForum(); });
+
+  const filtersEl = $('suggestion-filters');
+  if (filtersEl) {
+    filtersEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-suggestion-filter]');
+      if (!btn) return;
+      activeFilter = btn.dataset.suggestionFilter || 'all';
+      filtersEl.querySelectorAll('[data-suggestion-filter]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      renderList();
+    });
+  }
+
+  window.addEventListener('eps:session', () => { updateAuthUI(); renderList(); });
+
+  const boot = () => {
+    updateAuthUI();
+    loadForum();
+    setTimeout(updateAuthUI, 800);
+    setTimeout(updateAuthUI, 2000);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

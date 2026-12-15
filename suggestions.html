@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Предложки — BLEACH</title>
+  <meta name="description" content="Форум предложений клана BLEACH: идеи для ивентов, сайта, клана и другие инициативы.">
+  <meta name="theme-color" content="#2D0304">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect fill='%232D0304' width='100' height='100' rx='20'/%3E%3Ctext x='50' y='62' font-size='54' text-anchor='middle' fill='%23F8F2F2' font-family='Arial Black,Arial,sans-serif'%3EB%3C/text%3E%3C/svg%3E">
+  <script src="supabase-config.js?v=7"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="styles.css?v=7">
+</head>
+<body>
+  <div class="space" aria-hidden="true"><div class="stars stars-1"></div><div class="stars stars-2"></div><div class="nebula"></div></div>
+  <header class="site-header" id="top">
+    <a class="brand" href="index.html" aria-label="BLEACH на главную"><span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 16.9 6.2 20l1.1-6.6L2.6 8.8l6.5-.9L12 2Z" stroke="currentColor" stroke-width="1.4"/></svg></span><span class="brand__text">BLEACH</span></a>
+    <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="site-nav"><span></span><span></span><span></span></button>
+    <nav class="site-nav" id="site-nav" aria-label="Основная навигация">
+      <a href="index.html" data-nav="index.html">Главная</a>
+      <a href="clan.html" data-nav="clan.html">Клан</a>
+      <a href="stats.html" data-nav="stats.html">Статистика</a>
+      <a href="competitions.html" data-nav="competitions.html">Соревнования</a>
+      <a href="join.html" data-nav="join.html">Вступление</a>
+      <a href="news.html" data-nav="news.html">Новости</a>
+      <a href="extras.html" data-nav="extras.html">Дополнительно</a>
+      <a href="suggestions.html" data-nav="suggestions.html">Предложки</a>
+      <a href="account.html" data-nav="account.html" class="nav-account">Личный кабинет</a>
+      <a href="admin.html" data-nav="admin.html" class="nav-admin">Панель управления</a>
+    </nav>
+    <div class="header-actions"><a class="btn btn--primary btn--small" href="join.html">Вступить</a></div>
+  </header>
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <div class="breadcrumbs"><a href="index.html">Главная</a><span>/</span><span>Предложки</span></div>
+        <span class="eyebrow">Форум идей</span>
+        <h1>Предложки</h1>
+        <p class="lead">Делитесь идеями для ивентов, сайта, клана и других улучшений. Предложения видят все участники, а руководство может менять статус и отвечать.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="forum-layout">
+          <aside class="forum-side">
+            <div class="card forum-compose">
+              <span class="eyebrow">Новая идея</span>
+              <h2 class="forum-compose__title">Предложить идею</h2>
+              <p class="card__text forum-compose__hint">Опишите предложение понятно: что сделать, зачем это клану и как это может работать.</p>
+
+              <div id="suggestion-auth-cta" class="forum-auth-cta" hidden>
+                <div class="notice">Чтобы написать предложение или ответить в теме, войдите в аккаунт BLEACH.</div>
+                <a class="btn btn--primary forum-auth-cta__btn" href="auth.html?next=suggestions.html">Войти и предложить</a>
+              </div>
+
+              <form id="suggestion-form" class="forum-form" hidden>
+                <div class="field">
+                  <label for="suggestion-title">Заголовок</label>
+                  <input id="suggestion-title" type="text" maxlength="120" minlength="3" placeholder="Коротко: о чём идея?" required>
+                </div>
+                <div class="field">
+                  <label for="suggestion-category">Категория</label>
+                  <select id="suggestion-category" required>
+                    <option value="events">Ивенты</option>
+                    <option value="site">Сайт</option>
+                    <option value="clan">Клан</option>
+                    <option value="other">Другое</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="suggestion-body">Описание</label>
+                  <textarea id="suggestion-body" maxlength="4000" minlength="5" rows="6" placeholder="Распишите предложение подробнее..." required></textarea>
+                </div>
+                <div class="form-actions">
+                  <button class="btn btn--primary" type="submit" id="suggestion-submit">Опубликовать</button>
+                </div>
+                <p class="form-note" id="suggestion-author-note"></p>
+                <div class="status-line" id="suggestion-form-status" role="status" aria-live="polite"></div>
+              </form>
+            </div>
+
+            <div class="card forum-rules">
+              <span class="eyebrow">Правила</span>
+              <ul class="forum-rules__list">
+                <li>Пишите по делу и без оскорблений.</li>
+                <li>Одна тема — одно предложение.</li>
+                <li>Проверьте, нет ли уже похожей темы.</li>
+                <li>Руководство отвечает статусом и комментариями в теме.</li>
+              </ul>
+            </div>
+          </aside>
+
+          <div class="forum-main">
+            <div class="section-head forum-head">
+              <div>
+                <span class="eyebrow">Обсуждения</span>
+                <h2>Предложения участников</h2>
+              </div>
+              <button class="btn btn--ghost btn--small" type="button" id="suggestions-refresh">Обновить</button>
+            </div>
+
+            <div class="chips forum-filters" id="suggestion-filters" role="tablist" aria-label="Фильтр по категориям">
+              <button class="chip is-active" type="button" data-suggestion-filter="all">Все</button>
+              <button class="chip" type="button" data-suggestion-filter="events">Ивенты</button>
+              <button class="chip" type="button" data-suggestion-filter="site">Сайт</button>
+              <button class="chip" type="button" data-suggestion-filter="clan">Клан</button>
+              <button class="chip" type="button" data-suggestion-filter="other">Другое</button>
+            </div>
+
+            <div class="status-line" id="suggestions-status" role="status" aria-live="polite"></div>
+            <div class="forum-list" id="suggestions-list">
+              <div class="empty-state">Загрузка предложений...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer__inner">
+      <div class="footer__brand"><div class="brand brand--footer"><span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 16.9 6.2 20l1.1-6.6L2.6 8.8l6.5-.9L12 2Z" stroke="currentColor" stroke-width="1.4"/></svg></span><span class="brand__text">BLEACH</span></div><p>Игровой клан Minecraft-сервера MagicWorld. Дисциплина, команда, результат.</p></div>
+      <div class="footer__cols">
+        <div class="footer__col"><span class="footer__title">Навигация</span><a href="index.html">Главная</a><a href="clan.html">Клан</a><a href="stats.html">Статистика</a><a href="news.html">Новости</a></div>
+        <div class="footer__col"><span class="footer__title">Разделы</span><a href="competitions.html">Соревнования</a><a href="join.html">Вступление</a><a href="extras.html">Дополнительно</a><a href="suggestions.html">Предложки</a><a href="account.html">Личный кабинет</a></div>
+        <div class="footer__col"><span class="footer__title">Контакты</span><a href="https://discord.gg/EG3N5yzGGe" target="_blank" rel="noopener">Discord</a><span class="footer__muted">Сервер: MagicWorld</span><span class="footer__muted">Клан: BLEACH</span></div>
+      </div>
+    </div>
+    <div class="container footer__bottom"><span>© <span id="footer-year"></span> BLEACH. MagicWorld.</span><span class="footer__muted">Сделано для команды.</span></div>
+  </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="script.js?v=7"></script>
+</body>
+</html>
