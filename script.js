@@ -622,22 +622,24 @@
     if (document.getElementById('join-form-wrap')) showApplicationSuccess(saved);
   };
 
-  const updateAccountLink = () => {
+    const updateAccountLink = () => {
     const link = document.getElementById('account-link');
     if (!link) return;
     if (cloudUser) {
-      link.textContent = cloudProfile?.nick || 'Аккаунт';
-      link.href = 'auth.html';
+      link.textContent = cloudProfile?.nick || cloudUser.email || 'Кабинет';
+      link.href = 'account.html';
       link.title = 'Личный кабинет';
+      link.classList.add('is-active-user');
     } else {
       link.textContent = 'Войти';
       const page = location.pathname.split('/').pop() || 'index.html';
       link.href = `auth.html?next=${encodeURIComponent(page)}`;
       link.title = 'Вход и регистрация';
+      link.classList.remove('is-active-user');
     }
   };
 
-  const mountAccountLink = () => {
+const mountAccountLink = () => {
     if (!cloudEnabled) return;
     const actions = document.querySelector('.header-actions');
     if (!actions || document.getElementById('account-link')) return;
@@ -684,6 +686,7 @@
     updateAccountLink();
     applyAdminAccess();
     updateJoinAccess();
+    try { if (typeof window.__epsRerenderV2 === 'function') window.__epsRerenderV2(); } catch(e) {}
   };
 
   const lockDiscord = () => {
@@ -1541,6 +1544,15 @@
     if (saved && saved.nick) showApplicationSuccess(saved);
   };
 
+  window.epsState = {
+    get user() { return cloudUser; },
+    get profile() { return cloudProfile; },
+    get db() { return db; },
+    get supabase() { return supabaseClient; },
+    applySession: applyCloudSession,
+    toast: showToast,
+  };
+
   const init = () => {
     renderHeroNews();
     renderClanList();
@@ -1832,11 +1844,15 @@
   function renderAccountPage() {
     const root = $('account-page');
     if (!root) return;
-    const status = $('account-status');
+    const S = window.epsState || {};
+    const sessionUser = S.user || null;
+    const profile = S.profile || null;
+    const dbx = S.db || getDb();
+    const supa = S.supabase || window.supabaseClient;
     const gate = $('account-gate');
     const content = $('account-content');
-    const sessionUser = (typeof cloudUser !== 'undefined' && cloudUser) ? cloudUser : null;
-    const profile = (typeof cloudProfile !== 'undefined' && cloudProfile) ? cloudProfile : null;
+    const status = $('account-status');
+
     if (!sessionUser) {
       if (gate) gate.hidden = false;
       if (content) content.hidden = true;
@@ -1844,6 +1860,7 @@
     }
     if (gate) gate.hidden = true;
     if (content) content.hidden = false;
+
     const nick = profile?.nick || sessionUser.user_metadata?.nick || sessionUser.email?.split('@')[0] || 'Пользователь';
     byId('account-nick', nick);
     byId('account-email', sessionUser.email || '—');
@@ -1853,33 +1870,55 @@
     const avatarEl = $('account-avatar');
     if (avatarEl) { avatarEl.src = avatar(nick); avatarEl.alt = `Аватар ${nick}`; }
 
-    const myApps = getApps().filter(a => String(a.user_id||'') === String(sessionUser.id));
+    const apps = Array.isArray(dbx.applications) ? dbx.applications : [];
+    const myApps = apps.filter(a => String(a.user_id||'') === String(sessionUser.id));
     const appsBox = $('account-apps');
     if (appsBox) appsBox.innerHTML = myApps.length ? myApps.map(a => `<div class="admin-item"><div><div class="admin-item__main">${esc(a.nick||nick)}</div><div class="admin-item__meta">${esc(dateRu(a.created_at||a.date))}</div></div><span class="badge badge--muted">${esc(({new:'Новая',accepted:'Принята',declined:'Отклонена',review:'На рассмотрении'})[a.status] || 'Новая')}</span></div>`).join('') : '<div class="empty-state">Заявок пока нет.</div>';
 
+    const nickInput = $('account-nick-input');
+    if (nickInput && !nickInput.value) nickInput.value = nick;
+
     const logout = $('account-logout');
-    if (logout) logout.onclick = async () => { try { await supabaseClient.auth.signOut(); location.href='index.html'; } catch(e){ toast('Не удалось выйти'); } };
+    if (logout && !logout.dataset.bound) {
+      logout.dataset.bound = '1';
+      logout.onclick = async () => {
+        try { await supa.auth.signOut(); location.href='index.html'; }
+        catch(e){ console.error(e); (S.toast||toast)('Не удалось выйти'); }
+      };
+    }
 
     const saveNick = $('account-save-nick');
-    if (saveNick) saveNick.onclick = async () => {
-      const newNick = $('account-nick-input')?.value?.trim();
-      if (!newNick) return toast('Введите ник');
-      try {
-        const { error } = await supabaseClient.from('epsilon_profiles').update({ nick: newNick }).eq('id', sessionUser.id);
-        if (error) throw error;
-        toast('Профиль обновлён');
-        await (typeof applyCloudSession === 'function' ? applyCloudSession((await supabaseClient.auth.getSession()).data.session) : null);
-        renderAccountPage();
-      } catch(e) { console.error(e); toast('Не удалось сохранить профиль (проверьте права в Supabase).'); }
-    };
+    if (saveNick && !saveNick.dataset.bound) {
+      saveNick.dataset.bound = '1';
+      saveNick.onclick = async () => {
+        const newNick = $('account-nick-input')?.value?.trim();
+        if (!newNick) return (S.toast||toast)('Введите ник');
+        try {
+          const { error } = await supa.from('epsilon_profiles').update({ nick: newNick }).eq('id', sessionUser.id);
+          if (error) throw error;
+          (S.toast||toast)('Профиль обновлён');
+          const session = (await supa.auth.getSession()).data.session;
+          if (S.applySession) await S.applySession(session);
+          renderAccountPage();
+        } catch(e) { console.error(e); (S.toast||toast)('Не удалось сохранить профиль (проверьте права в Supabase).'); }
+      };
+    }
 
     const changePass = $('account-change-pass');
-    if (changePass) changePass.onclick = async () => {
-      const pass = $('account-new-password')?.value || '';
-      if (pass.length < 6) return toast('Пароль должен быть не короче 6 символов');
-      try { const { error } = await supabaseClient.auth.updateUser({ password: pass }); if (error) throw error; $('account-new-password').value=''; toast('Пароль обновлён'); }
-      catch(e){ console.error(e); toast('Не удалось изменить пароль. Возможно, нужно выполнить повторный вход.'); }
-    };
+    if (changePass && !changePass.dataset.bound) {
+      changePass.dataset.bound = '1';
+      changePass.onclick = async () => {
+        const pass = $('account-new-password')?.value || '';
+        if (pass.length < 6) return (S.toast||toast)('Пароль должен быть не короче 6 символов');
+        try {
+          const { error } = await supa.auth.updateUser({ password: pass });
+          if (error) throw error;
+          $('account-new-password').value='';
+          (S.toast||toast)('Пароль обновлён');
+        } catch(e){ console.error(e); (S.toast||toast)('Не удалось изменить пароль. Возможно, нужно выполнить повторный вход.'); }
+      };
+    }
+    if (status) status.textContent = '';
   }
 
   function wireCommon() {
@@ -1946,4 +1985,5 @@
     setTimeout(rerenderV2, 1800);
   });
   window.addEventListener('load', rerenderV2);
+  window.__epsRerenderV2 = rerenderV2;
 })();
