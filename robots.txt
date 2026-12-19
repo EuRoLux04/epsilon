@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /account.html
+Disallow: /auth.html
+
+Sitemap: https://eurolux04.github.io/epsilon/sitemap.xml

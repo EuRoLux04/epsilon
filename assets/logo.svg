@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 80" role="img" aria-label="BLEACH — клан MagicWorld">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#600F14"/><stop offset="1" stop-color="#2D0304"/></linearGradient>
+    <linearGradient id="ac" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F03A4D"/><stop offset="1" stop-color="#D3172A"/></linearGradient>
+  </defs>
+  <g transform="translate(0 8)">
+    <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+    <polygon points="38.5,0 50,0 64,45 64,57.5 55,55" fill="url(#ac)"/>
+    <polygon points="55,0 59.5,0 64,16.5 64,27" fill="#F03A4D" opacity=".92"/>
+    <rect x="6.5" y="8.5" width="47" height="47.5" rx="6.5" fill="#160203" opacity=".58"/>
+    <path fill-rule="evenodd" fill="#F8F2F2" d="M18.5 14 H33 C42 14 47.5 18.5 47.5 26 C47.5 30 45 33 41 34.5 C46 36 49.5 40 49.5 45.5 C49.5 52 44 55.5 34 55.5 H18.5 Z M26.25 23 V29.1 H32 C35 29.1 37 27.8 37 26 C37 24.2 35 23 32 23 Z M26.25 38.4 V47.2 H33.2 C36.5 47.2 39.2 45.5 39.2 42.7 C39.2 39.9 36.5 38.4 33.2 38.4 Z"/>
+    <rect x="1" y="1" width="62" height="62" rx="13.5" fill="none" stroke="#79111C" stroke-width="1.2"/>
+  </g>
+  <text x="80" y="43" font-family="Impact, 'Arial Black', 'Segoe UI Black', 'Helvetica Neue', sans-serif" font-size="38" font-weight="900" letter-spacing="5.5" fill="#F8F2F2">BLEACH</text>
+  <rect x="81" y="52" width="44" height="3.5" rx="1.7" fill="#D3172A"/>
+  <text x="133" y="59" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" letter-spacing="3.2" fill="#B7A9A9">CLAN • MAGICWORLD</text>
+</svg>
